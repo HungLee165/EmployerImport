@@ -1155,7 +1155,7 @@ function viewDanhMuc(){
     const tb=h("tbody",{},rows.map(n=>{
       const rro=ro&&!(mgrMode&&(n._k0==null||canManage(n._k0||n.ma)));   // Quản lý: sửa được dòng của phòng mình
       const sel=h("select",{disabled:ro,"aria-label":"Phòng ban của "+n.ten,onchange:e=>{n.pb=e.target.value||null;ch(n,"pb");mark("nv");}},pbOpts());sel.value=n.pb||"";
-      const cv=h("select",{disabled:ro&&!(mgrMode&&n._k0==null),"aria-label":"Chức vụ của "+n.ten,onchange:e=>{n.cv=e.target.value||null;ch(n,"cv");mark("nv");}},cvOpts());cv.value=n.cv||"";
+      const cv=h("select",{disabled:rro,"aria-label":"Chức vụ của "+n.ten,onchange:e=>{n.cv=e.target.value||null;ch(n,"cv");mark("nv");}},cvOpts());cv.value=n.cv||"";
       const kvSel=h("select",{disabled:rro,"aria-label":"Khu vực của "+n.ten,onchange:e=>{n.kv=e.target.value||null;ch(n,"kv");mark("nv");}},kvOpts());kvSel.value=n.kv||"";
       const sen=h("div",{class:"sen",title:"Thâm niên = Ngày hiện tại − Ngày chính thức"},seniority(n.nct));
       const setD=(k,lab)=>v=>{n._bad=n._bad||{};if(v===undefined){n._bad[k]=true;return;}delete n._bad[k];n[k]=v;ch(n,k);mark("nv");sen.textContent=seniority(n.nct);};
@@ -1190,7 +1190,7 @@ function viewDanhMuc(){
     out.append(saveBtn("nv",async()=>{
       if(D.nv.some(n=>n._bad&&Object.keys(n._bad).length)){toast("Còn ô ngày nhập sai (viền đỏ). Sửa lại dạng dd/mm/yyyy rồi lưu.");return;}
       if(!isAdmin()){   // Quản lý: gửi từng người, chỉ các ô được phép, máy chủ kiểm tra lại quyền
-        const ALLOW=["ten","kv","ns","ntv","nct"];let n=0;
+        const ALLOW=["ten","cv","kv","ns","ntv","nct"];let n=0;
         try{for(const x of D.nv){if(x._k0==null&&x._chg&&x._chg.size){   // người mới: thêm vào phòng mình
               if(!(x.ma||"").trim()||!(x.ten||"").trim())throw new Error("Mỗi nhân viên mới cần có Mã NV và Họ tên.");
               S.busy=true;try{await sbRpc("kpi_add_nv",{p_nv:{ma:x.ma.trim(),ten:x.ten.trim(),cv:x.cv||"",kv:x.kv||"",ns:x.ns||"",ntv:x.ntv||"",nct:x.nct||""}});}finally{S.busy=false;}n++;continue;}
@@ -1467,7 +1467,7 @@ function viewAccounts(){
       h("tbody",{},[["Xem báo cáo KPI, công việc, thống kê","all","all","all"],
         ["Nhập, sửa KPI tháng","all","pb","me|tới khi phòng xác nhận"],
         ["Sửa mục tiêu KPI","all","pb","-"],
-        ["Thêm, sửa nhân viên","all","pb|thêm vào phòng mình; không sửa mã, phòng ban, chức vụ","-"],
+        ["Thêm, sửa nhân viên","all","pb","-"],
         ["Xác nhận số liệu tháng","all","pb","-"],
         ["Xóa KPI cả tháng","all","pb","-"],
         ["Chốt sổ và mở lại tháng","yes","-","-"],
@@ -1810,7 +1810,7 @@ const HELP=[
  {id:"phanquyen",ic:"🛡️",t:"Phân quyền",r:ALL,b:[
   ["p","Có 3 vai trò. Quyền được kiểm tra ngay trên máy chủ, nên không ai sửa được dữ liệu ngoài phạm vi của mình."],
   ["table",["Việc","Admin","Quản lý","Nhân viên"],[["Xem báo cáo KPI và công việc","Toàn đội","Toàn đội","Toàn đội"],["Nhập, sửa KPI tháng","Toàn đội","Phòng mình","Của mình"],
-   ["Sửa mục tiêu KPI","Toàn đội","Phòng mình","Không"],["Sửa thông tin nhân viên","Toàn đội","Phòng mình (trừ phòng ban, chức vụ)","Không"],
+   ["Sửa mục tiêu KPI","Toàn đội","Phòng mình","Không"],["Sửa thông tin nhân viên","Toàn đội","Phòng mình (kể cả chức vụ; trừ mã NV và phòng ban)","Không"],
    ["Thêm nhân viên","Mọi phòng","Vào phòng mình","Không"],["Xóa KPI cả tháng","Toàn đội","Phòng mình","Không"],["Lập kế hoạch, giao việc cho phòng","Toàn đội","Phòng mình","Không"],["Cập nhật tiến độ, kết quả công việc","Có","Không","Không"],["Đánh giá công việc của phòng","Toàn đội","Phòng mình","Không"],["Tài khoản, danh mục, cấu hình","Có","Không","Không"]]],
   ["tip","**Quản lý** tự chọn phòng phụ trách trong mục **Tài khoản**. Chưa chọn phòng thì chỉ xem được."]]},
  {id:"giaodien",ic:"🧭",t:"Làm quen giao diện",r:ALL,b:[
@@ -1862,7 +1862,7 @@ const HELP=[
    ["Nhân sự","Cơ cấu theo chức vụ, khu vực, phòng ban, thâm niên, độ tuổi; bảng phòng ban × chức vụ"]]],
   ["tip","**Hạng trong phòng** xếp theo trung bình cả năm của tỷ lệ TB/ngày so với mục tiêu, nên công bằng giữa người có mục tiêu khác nhau."]]},
  {id:"danhmuc",ic:"🗂️",t:"Danh mục",r:MGR,b:[
-  ["table",["Tab","Nội dung","Ai sửa"],[["Nhân viên","Mã, tên, phòng ban, chức vụ, khu vực, ngày sinh, ngày thử việc, ngày chính thức","Admin; Quản lý thêm người vào phòng mình và sửa thông tin phòng mình (trừ mã, phòng ban, chức vụ của người đã có)"],
+  ["table",["Tab","Nội dung","Ai sửa"],[["Nhân viên","Mã, tên, phòng ban, chức vụ, khu vực, ngày sinh, ngày thử việc, ngày chính thức","Admin; Quản lý thêm người vào phòng mình và sửa thông tin nhân viên phòng mình, kể cả chức vụ (trừ mã NV và phòng ban)"],
    ["Dịch vụ","Mã và tên dịch vụ, thứ tự cột","Admin"],["Phòng ban","Tên, KPI chuẩn, dịch vụ hiển thị","Admin"],["Công chuẩn","Công chuẩn từng tháng và mặc định","Admin"],
    ["Nhóm CV","Nhóm công việc dùng để lọc báo cáo","Admin"],["Việc cố định","Việc lặp lại hằng tháng, hạn theo ngày, áp dụng cho phòng ban","Admin"]]],
   ["ul",["Ngày nhập dạng **dd/mm/yyyy** hoặc bấm biểu tượng lịch để chọn.","**Thâm niên** = Ngày hiện tại − Ngày chính thức.","**Dán nhanh danh sách từ Excel**: thứ tự cột Mã NV, Họ tên, Phòng ban, Chức vụ, Ngày sinh, Ngày thử việc, Ngày chính thức, Khu vực."]],
