@@ -1,6 +1,6 @@
 (function(){
 "use strict";
-const VIEWS=[["tonghop","Tổng hợp KPI","dash"],["phongban","Theo phòng ban","building"],["dichvu","Theo dịch vụ","layers"],["nhap","Nhập KPI tháng","plus"],["congviec","Công việc tháng","check"],["baocaocv","Báo cáo công việc","pie"],["thongke","Báo cáo thống kê","stats"],["danhmuc","Danh mục","list"],["caidat","Cài đặt","sliders"],["taikhoan","Tài khoản","users"],["huongdan","Hướng dẫn","book"],["them","Thêm","more"]];
+const VIEWS=[["toi","KPI của tôi","dash"],["cvtoi","Công việc phòng tôi","check"],["tonghop","Tổng hợp KPI","dash"],["phongban","Theo phòng ban","building"],["dichvu","Theo dịch vụ","layers"],["nhap","Nhập KPI tháng","plus"],["congviec","Công việc tháng","check"],["baocaocv","Báo cáo công việc","pie"],["thongke","Báo cáo thống kê","stats"],["danhmuc","Danh mục","list"],["caidat","Cài đặt","sliders"],["taikhoan","Tài khoản","users"],["huongdan","Hướng dẫn","book"],["them","Thêm","more"]];
 const TABS=[["tonghop","Tổng hợp","dash"],["congviec","Công việc","check"],["nhap","Nhập","plus"],["baocaocv","Báo cáo","pie"],["them","Thêm","more"]];
 const ICONS={
   dash:'<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
@@ -325,6 +325,10 @@ function errMsg(e){
   {const mm=raw.match(/thang_da_chot:(\d{4})-(\d{2})/);if(mm)return `Tháng ${+mm[2]}/${mm[1]} đã chốt sổ, không sửa được. Cần sửa thì nhờ Admin mở lại tháng.`;}
   if(/phong_da_xac_nhan/.test(raw))return "Phòng bạn đã xác nhận số liệu tháng này. Cần sửa thì nhờ Quản lý hủy xác nhận.";
   if(/can_ly_do/.test(raw))return "Cần ghi lý do khi mở lại tháng đã chốt.";
+  if(/nhan_vien_chi_xem/.test(raw))return "Tài khoản Nhân viên chỉ xem được số liệu. Quản lý phòng bạn sẽ nhập KPI giúp.";
+  if(/ma_nv_khong_thuoc_phong/.test(raw))return "Mã NV này không thuộc phòng bạn. Nhờ Admin kiểm tra.";
+  if(/thieu_ma_nv/.test(raw))return "Người này chưa khai Mã NV.";
+  if(/da_duoc_xu_ly/.test(raw))return "Tài khoản này đã được duyệt hoặc từ chối trước đó.";
   if(/thieu_tieu_de/.test(raw))return "Nhập tiêu đề thông báo.";
   if(/khong_co_quyen_pb/.test(raw))return "Bạn chỉ thao tác được dữ liệu và công việc của phòng ban mình phụ trách.";
   if(/chi_admin_cap_nhat_tien_do/.test(raw))return "Chỉ Admin mới cập nhật tiến độ và kết quả công việc.";
@@ -430,14 +434,21 @@ function viewGate(){
         saveSess(sessFrom(j));lsSet("kpi:lastEmail",email);await enterApp();}),
       links(lk("Quên mật khẩu?",()=>go_("forgot",{email:A.email})),lk("Chưa có tài khoản? Đăng ký",()=>go_("signup"))));
   }else if(G==="signup"){
-    add(h("h2",{},"Tạo tài khoản"),h("p",{class:"small muted"},"Sau khi tạo, tài khoản cần quản lý duyệt mới xem được báo cáo."),msgEl(),
-      form([field("Họ và tên",{type:"text",name:"name",autocomplete:"name",required:true}),emailIn(),
-        pw("Mật khẩu (ít nhất 8 ký tự)","password","new-password"),pw("Nhập lại mật khẩu","password2","new-password")],"Tạo tài khoản",async d=>{
+    if(!S.pubPb&&!S.pubPbLoading&&USE_SB&&!USE_CF){S.pubPbLoading=true;
+      fetch(SB_URL+"/rest/v1/rpc/kpi_public_pb",{method:"POST",headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json"},body:"{}"})
+        .then(r=>r.ok?r.json():[]).then(l=>{S.pubPb=Array.isArray(l)?l:[];}).catch(()=>{S.pubPb=[];}).finally(()=>{S.pubPbLoading=false;if(S.gate==="signup")render();});}
+    const pbs=S.pubPb||[];
+    const pbField=pbs.length?h("label",{class:"field"},"Phòng ban của bạn",h("select",{name:"pb"},h("option",{value:""},"(chọn phòng ban)"),pbs.map(p=>h("option",{value:p.id},p.ten)))):null;
+    const maField=pbs.length?field("Mã nhân viên (ví dụ NS0123)",{type:"text",name:"ma",autocomplete:"off"}):null;
+    add(h("h2",{},"Tạo tài khoản"),h("p",{class:"small muted"},pbs.length?"Nhân viên chọn phòng ban và nhập Mã NV để Quản lý phòng duyệt nhanh. Để trống thì Admin sẽ duyệt.":"Sau khi tạo, tài khoản cần được duyệt mới xem được báo cáo."),msgEl(),
+      form([field("Họ và tên",{type:"text",name:"name",autocomplete:"name",required:true}),emailIn(),pbField,maField].filter(Boolean).concat([
+        pw("Mật khẩu (ít nhất 8 ký tự)","password","new-password"),pw("Nhập lại mật khẩu","password2","new-password")]),"Tạo tài khoản",async d=>{
         need(d,["name","email","password","password2"]);
+        if(!!d.pb!==!!String(d.ma||"").trim())throw {message:"Chọn phòng ban và nhập Mã nhân viên cùng lúc (hoặc để trống cả hai nếu bạn không thuộc phòng nào)."};
         if(d.password.length<8)throw {message:"Mật khẩu cần ít nhất 8 ký tự."};
         if(d.password!==d.password2)throw {message:"Hai lần nhập mật khẩu chưa khớp."};
         const email=d.email.trim().toLowerCase();lsSet("kpi:lastEmail",email);
-        const j=await authFetch("/signup?redirect_to="+encodeURIComponent(siteURL()),{email,password:d.password,data:{ho_ten:d.name.trim()}});
+        const j=await authFetch("/signup?redirect_to="+encodeURIComponent(siteURL()),{email,password:d.password,data:{ho_ten:d.name.trim(),pb_id:d.pb||"",ma_nv:String(d.ma||"").trim().toUpperCase()}});
         if(j&&j.access_token){saveSess(sessFrom(j));await enterApp();return;}
         go_("login",{email,ok:`Đã gửi email xác nhận tới ${email}. Mở hộp thư (cả mục Spam), bấm vào đường link trong thư, rồi quay lại đây đăng nhập.`});}),
       links(lk("‹ Đã có tài khoản? Đăng nhập",()=>go_("login"))));
@@ -458,9 +469,9 @@ function viewGate(){
   }else{ // pending / khóa
     const r=S.me&&S.me.vai_tro;
     add(h("div",{class:"big-emoji","aria-hidden":"true"},r==="khoa"?"🔒":"⏳"),
-      h("h2",{},r==="khoa"?"Tài khoản đã bị khóa":"Đang chờ Admin duyệt"),
+      h("h2",{},r==="khoa"?"Tài khoản đã bị khóa":"Đang chờ duyệt"),
       h("p",{class:"muted"},r==="khoa"?"Tài khoản này không còn quyền xem báo cáo. Liên hệ Admin nếu cần mở lại.":
-        "Tài khoản của bạn đã được tạo. Nhờ Admin vào mục Tài khoản để duyệt, rồi bấm Kiểm tra lại."),
+        "Tài khoản của bạn đã được tạo. Quản lý phòng bạn hoặc Admin sẽ kiểm tra Mã NV và duyệt. Được duyệt rồi thì bấm Kiểm tra lại."),
       S.me?h("p",{class:"small muted",style:"margin-top:8px"},"Đang đăng nhập: "+S.me.email):null,msgEl(),
       h("div",{class:"row",style:"margin-top:16px"},h("button",{class:"btn",type:"button",style:"flex:1",onclick:enterApp},"Kiểm tra lại"),
         h("button",{class:"ghost",type:"button",onclick:logout},"Đăng xuất")));
@@ -1378,15 +1389,16 @@ function viewMore(){
 function icon(n){const s=h("span",{class:"ic","aria-hidden":"true"});s.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]||""}</svg>`;return s;}
 function seg(options,value,onPick,label){return h("div",{class:"seg",role:"group","aria-label":label},options.map(([k,l])=>h("button",{type:"button","aria-pressed":String(k===value),onclick:()=>onPick(k)},l)));}
 function renderNav(){
-  const nP=S.authMode&&isAdmin()&&S.me?+S.me.pending||0:0;
+  const nP=S.authMode&&(isAdmin()||isMgr())&&S.me?+S.me.pending||0:0;
+  const cta=document.getElementById("cta");if(cta)cta.hidden=staffMode();
   const badge=k=>k==="taikhoan"&&nP?h("span",{class:"badge","aria-label":nP+" người chờ duyệt"},String(nP)):null;
   const ub=document.getElementById("user-box");
   if(ub)ub.replaceChildren(...(S.authMode&&S.me?[avatar(S.me.ho_ten||S.me.email),h("div",{style:"min-width:0"},h("div",{class:"u-n"},S.me.ho_ten||S.me.email),h("div",{class:"u-r"},meRoleText())),
     h("button",{class:"u-out",type:"button",title:"Đăng xuất","aria-label":"Đăng xuất",onclick:logout},icon("logout"))]:[]));
-  document.getElementById("nav").replaceChildren(...VIEWS.filter(v=>v[0]!=="them"&&(v[0]!=="taikhoan"||(S.authMode&&(isAdmin()||isMgr())))).map(([k,l,ic])=>
+  document.getElementById("nav").replaceChildren(...VIEWS.filter(v=>staffMode()?STAFF_VIEWS.includes(v[0]):(v[0]!=="them"&&v[0]!=="toi"&&v[0]!=="cvtoi"&&(v[0]!=="taikhoan"||(S.authMode&&(isAdmin()||isMgr()))))).map(([k,l,ic])=>
     h("button",{type:"button",class:"nv","aria-current":S.view===k?"page":null,onclick:()=>go(k)},icon(ic),h("span",{class:"lb"},l),badge(k))));
   const tb=document.getElementById("tabbar");
-  if(tb)tb.replaceChildren(...TABS.map(([k,l,ic])=>h("button",{type:"button",class:"tb"+(k==="nhap"?" tb-main":""),
+  if(tb)tb.replaceChildren(...(staffMode()?STAFF_TABS:TABS).map(([k,l,ic])=>h("button",{type:"button",class:"tb"+(k==="nhap"?" tb-main":""),
     "aria-current":(S.view===k||(k==="them"&&["danhmuc","caidat","taikhoan","them","phongban","dichvu","huongdan","thongke"].includes(S.view)))?"page":null,onclick:()=>go(k)},icon(ic),h("span",{class:"lb"},l),badge(k))));
   const t=document.getElementById("page-title");if(t)t.textContent=TITLES[S.view]||"";
   const e=document.getElementById("eyebrow");if(e)e.textContent=longDate(todayISO());
@@ -1395,7 +1407,8 @@ function go(v){if(S.view==="danhmuc"&&v!=="danhmuc"&&dmDirty())toast("Danh mục
   if(v==="danhmuc"&&S.dm&&!dmDirty())S.dm=null;S.view=v;render();window.scrollTo(0,0);
   if(v==="danhmuc"&&S.mode==="remote")refreshRemote(true);}
 function render(){
-  setTimeout(()=>{if(S.authMode&&S.me&&!S.gate&&writable()){bellBtn();bellBadge();if(S._bellVer!==S.version){S._bellVer=S.version;bellSoon();}}else{const b=document.querySelector(".bell-btn");if(b)b.remove();}},0);
+  if(staffMode()&&!STAFF_VIEWS.includes(S.view))S.view="toi";
+  setTimeout(()=>{if(S.authMode&&S.me&&!S.gate&&writable()&&!staffMode()){bellBtn();bellBadge();if(S._bellVer!==S.version){S._bellVer=S.version;bellSoon();}}else{const b=document.querySelector(".bell-btn");if(b)b.remove();}},0);
   closeCal();
   document.body.classList.toggle("gated",!!S.gate);
   if(S.gate){destroyCharts();document.getElementById("main").replaceChildren(viewGate());
@@ -1403,7 +1416,7 @@ function render(){
   renderNav();destroyCharts();S.after=[];
   const wrap=h("div",{class:"stack"});const b=statusBanner();if(b)wrap.append(b);
   if(S.status==="ready"&&S.authMode!==undefined){const gr=greetEl();if(gr)wrap.append(gr);const bd=bdayEl();if(bd)wrap.append(bd);}
-  if(S.status==="ready"){const fn={tonghop:viewTongHop,phongban:viewPhongBan,dichvu:viewDichVu,nhap:viewNhap,congviec:viewCongViec,baocaocv:viewBaoCaoCV,thongke:viewThongKe,danhmuc:viewDanhMuc,caidat:viewSettings,taikhoan:viewAccounts,huongdan:viewHuongDan,them:viewMore}[S.view]||viewTongHop;wrap.append(fn());}
+  if(S.status==="ready"){const fn={tonghop:viewTongHop,phongban:viewPhongBan,dichvu:viewDichVu,nhap:viewNhap,congviec:viewCongViec,baocaocv:viewBaoCaoCV,thongke:viewThongKe,danhmuc:viewDanhMuc,caidat:viewSettings,taikhoan:viewAccounts,huongdan:viewHuongDan,toi:viewToi,cvtoi:viewCvToi,them:viewMore}[S.view]||viewTongHop;wrap.append(fn());}
   document.getElementById("main").replaceChildren(wrap);chartDefaults();renderSync();
   S.after.forEach(f=>f());S.after=[];}
 function softRender(){if(S.gate||S.view==="taikhoan"||S.cvModal)return;
@@ -1425,7 +1438,7 @@ function emptyState(){return h("div",{class:"panel empty"},h("div",{class:"logo"
    TÀI KHOẢN (chỉ Admin): vai trò, gắn Mã NV, phòng ban phụ trách
    ===================================================================== */
 function viewMyScope(){
-  const d={pb:myPbId(),ma:myMa()};const out=h("div",{class:"stack"});
+  const d={pb:myPbId(),ma:myMa()};const out=h("div",{class:"stack"});if(myPbId())out.append(pendingPanel());
   const nvSel=h("select",{"aria-label":"Mã NV của bạn",onchange:e=>{d.ma=e.target.value;}});
   const fillNv=()=>{nvSel.replaceChildren(h("option",{value:""},"(chưa gắn)"),...S.nv.filter(n=>!d.pb||n.pb===d.pb||isMe(n.ma)).map(n=>h("option",{value:n.ma},`${n.ma}, ${n.ten}`)));nvSel.value=d.ma||"";};
   const pbSel=h("select",{"aria-label":"Phòng ban phụ trách",onchange:e=>{d.pb=e.target.value;fillNv();}},h("option",{value:""},"(chưa chọn)"),S.pb.map(p=>h("option",{value:p.id},p.ten)));pbSel.value=d.pb||"";fillNv();
@@ -1464,8 +1477,9 @@ function viewAccounts(){
     h("div",{class:"scroll"},h("table",{class:"grid perm-tbl"},
       h("colgroup",{},h("col",{class:"pc-viec"}),h("col",{}),h("col",{}),h("col",{})),
       h("thead",{},h("tr",{},h("th",{class:"l"},"Việc"),h("th",{class:"c"},"👑 Admin"),h("th",{class:"c"},"🧭 Quản lý"),h("th",{class:"c"},"👤 Nhân viên"))),
-      h("tbody",{},[["Xem báo cáo KPI, công việc, thống kê","all","all","all"],
-        ["Nhập, sửa KPI tháng","all","pb","me|tới khi phòng xác nhận"],
+      h("tbody",{},[["Xem báo cáo KPI, công việc, thống kê","all","all","me|chỉ KPI của mình và công việc phòng mình"],
+        ["Nhập, sửa KPI tháng","all","pb","-"],
+        ["Duyệt người đăng ký","all","pb","-"],
         ["Sửa mục tiêu KPI","all","pb","-"],
         ["Thêm, sửa nhân viên","all","pb","-"],
         ["Xác nhận số liệu tháng","all","pb","-"],
@@ -1480,6 +1494,7 @@ function viewAccounts(){
           return h("td",{class:"c"},h("span",{class:"perm-v "+({"-":"no"}[k]||k)},lab),note?h("div",{class:"perm-note"},note):null);})))))),
     h("p",{class:"hint",style:"margin-top:10px"},"Mỗi tài khoản cần gắn đúng Mã NV. Quản lý tự chọn được phòng phụ trách của mình (mục Tài khoản), Admin cũng có thể chọn giúp ở bảng dưới. Mọi lần đổi đều ghi vào Nhật ký đổi quyền cuối trang. Người mới đăng ký hiện ở dòng màu vàng.")));
   if(S.membersErr)out.append(h("p",{class:"banner"},S.membersErr));
+  {const pp=pendingPanel();if(pp&&(!S.pend||S.pend.length||S.pendErr))out.append(pp);}
   if(!S.members){out.append(h("p",{class:"muted"},"Đang tải danh sách…"));return out;}
   const used=new Map(S.members.filter(m=>m.ma_nv).map(m=>[fold(m.ma_nv),m.id]));
   const nvOpts=()=>[h("option",{value:""},"(chưa gắn)"),...S.nv.map(n=>h("option",{value:n.ma},`${n.ma}, ${n.ten}`))];
@@ -1489,7 +1504,7 @@ function viewAccounts(){
       const patch={};for(const k of ["vai_tro","ho_ten","ma_nv","pb_id"])if((d[k]||"")!==((m[k]??"")||""))patch[k]=d[k];
       if(patch.ma_nv&&used.has(fold(patch.ma_nv))&&used.get(fold(patch.ma_nv))!==m.id){toast(`Mã NV ${patch.ma_nv} đã gắn cho tài khoản khác.`);return;}
       save.disabled=true;save.textContent="Đang lưu…";
-      try{await sbRpc("kpi_set_member2",{p_user:m.id,p_patch:patch});toast(`Đã lưu ${d.ho_ten||m.email}.`);S.members=null;S.memLog=null;
+      try{await sbRpc("kpi_set_member2",{p_user:m.id,p_patch:patch});toast(`Đã lưu ${d.ho_ten||m.email}.`);S.members=null;S.memLog=null;S.pend=null;
         if(m.la_toi){await enterApp();return;}refreshRemote(true).then(()=>renderNav());render();}
       catch(e){toast(errMsg(e));save.disabled=false;save.textContent="Lưu";}}},"Lưu");
     const upd=()=>{save.disabled=["vai_tro","ho_ten","ma_nv","pb_id"].every(k=>(d[k]||"")===((m[k]??"")||""));pbSel.disabled=d.vai_tro!=="quan_ly";};
@@ -1533,7 +1548,7 @@ function cvReady(tu,den){const key=tu+"_"+den;
   if(!S.cv.loading){S.cv.loading=true;
     sbRpc("cv_load",{p_tu:tu,p_den:den}).then(j=>{S.cv={key,tasks:j.tasks||[],plans:new Map((j.plans||[]).map(p=>[p.thang+"|"+fold(p.ma_nv),p])),loading:false,err:""};S.cvStale=false;})
       .catch(e=>{S.cv.loading=false;S.cv.err=errMsg(e);S.cv.key=key;S.cvStale=false;})
-      .finally(()=>{if(["congviec","baocaocv","thongke"].includes(S.view)&&!S.cvModal)render();});}
+      .finally(()=>{if(["congviec","baocaocv","thongke","cvtoi"].includes(S.view)&&!S.cvModal)render();});}
   return S.cv.key===key&&!S.cvStale;}
 function cvForce(){S.cvStale=true;}
 function cvPct(x){return x==null?"—":fmt(x*100,0)+"%";}
@@ -1580,7 +1595,7 @@ function cvBoardPb(th,pb,ts){
   const act=async(fn,okMsg)=>{try{const r=await fn();if(okMsg)toast(typeof okMsg==="function"?okMsg(r):okMsg);cvForce();render();}catch(e){toast(errMsg(e));}};
   const members=S.nv.filter(n=>n.pb===pb);
   box.append(h("div",{class:"panel cv-head"},
-    h("div",{class:"who"},h("span",{class:"pb-big","aria-hidden":"true"},"🏢"),h("div",{},h("div",{class:"cv-name"},p.ten),h("div",{class:"small muted"},`${members.length} nhân viên`+(members.filter(n=>n.cv==="Key"||n.cv==="Trưởng phòng").length?`, phụ trách: ${members.filter(n=>n.cv==="Key"||n.cv==="Trưởng phòng").map(n=>n.ten).slice(0,3).join(", ")}`:"")))),
+    h("div",{class:"who"},h("span",{class:"pb-big","aria-hidden":"true"},"🏢"),h("div",{},h("div",{class:"cv-name"},p.ten),h("div",{class:"small muted"},staffMode()?"Công việc chung của phòng, do Admin và Quản lý cập nhật":`${members.length} nhân viên`+(members.filter(n=>n.cv==="Key"||n.cv==="Trưởng phòng").length?`, phụ trách: ${members.filter(n=>n.cv==="Key"||n.cv==="Trưởng phòng").map(n=>n.ten).slice(0,3).join(", ")}`:"")))),
     h("div",{class:"cv-plan"},pl.chot?h("span",{class:"chip ok"},`🔒 Đã chốt kế hoạch ${pl.chot_luc?fmtFull(String(pl.chot_luc).slice(0,10)):""}`):h("span",{class:"chip warn"},"Kế hoạch chưa chốt"),
       pl.chot_boi?h("span",{class:"small muted"},"bởi "+pl.chot_boi):null),
     h("div",{class:"cv-acts"},
@@ -1801,12 +1816,21 @@ const HELP=[
     ["steps",["Bấm **Đăng nhập bằng Google**, chọn tài khoản Google của bạn.","Lần đầu đăng nhập, tài khoản sẽ **chờ Admin duyệt**. Nhắn Admin duyệt và gắn Mã NV, rồi bấm **Kiểm tra lại**.","Dùng đúng email đã dùng trước đây để giữ nguyên vai trò, Mã NV và phòng phụ trách."]],
     ["tip","Web không lưu mật khẩu. Muốn đổi tài khoản, bấm **Đăng xuất** rồi đăng nhập Google bằng tài khoản khác."]]
   :[["h","Tạo tài khoản lần đầu"],
-    ["steps",["Ở màn đăng nhập, bấm **Chưa có tài khoản? Đăng ký**.","Điền họ tên, email, mật khẩu (ít nhất 8 ký tự), bấm **Tạo tài khoản**.","Thấy màn **Đang chờ duyệt** thì nhắn Admin duyệt và gắn Mã NV cho bạn, rồi bấm **Kiểm tra lại**."]],
+    ["steps",["Ở màn đăng nhập, bấm **Chưa có tài khoản? Đăng ký**.","Điền họ tên, email, chọn **phòng ban**, nhập **Mã nhân viên** và mật khẩu (ít nhất 8 ký tự), bấm **Tạo tài khoản**.","Thấy màn **Đang chờ duyệt** thì nhắn **Quản lý phòng bạn** (hoặc Admin) duyệt, rồi bấm **Kiểm tra lại**."]],
     ["h","Quên mật khẩu"],
     ["steps",["Bấm **Quên mật khẩu?**, nhập email, bấm gửi.","Mở email (xem cả mục Spam), bấm đường link, đặt mật khẩu mới."]]]),
   ["h","Cài web như ứng dụng trên điện thoại"],
   ["ul",["**iPhone (Safari):** bấm nút Chia sẻ, chọn **Thêm vào MH chính**.","**Android (Chrome):** bấm **⋮**, chọn **Thêm vào màn hình chính**."]],
   ["tip","Web nhớ đăng nhập trên máy của bạn. Dùng máy chung thì nhớ **Đăng xuất** (biểu tượng cửa ra ở góc dưới menu)."]]},
+ {id:"congnv",ic:"🙋",t:"Cổng nhân viên",r:["nhan_vien"],b:[
+  ["p","Tài khoản **Nhân viên** dùng 2 mục riêng. Bạn chỉ xem được số liệu **của chính mình** và **công việc của phòng mình**; KPI do Quản lý phòng nhập giúp."],
+  ["h","📊 KPI của tôi"],
+  ["ul",["Chọn tháng ở thanh trên cùng (nút ‹ › để lùi, tới).","Các ô số: **KPI tháng**, **TB case/ngày** so với **mục tiêu**, **Kết quả** (Đạt hoặc Chưa đạt), ngày nghỉ và giờ trực.",
+    "Thanh **Tiến độ so với mục tiêu** cho biết còn thiếu bao nhiêu case để đạt.","**Chi tiết theo dịch vụ** và **biểu đồ, bảng 12 tháng** để xem bạn tiến bộ ra sao.",
+    "Nhãn **🔒 Số liệu đã chốt** nghĩa là số tháng đó là số chính thức; **✏️ Số liệu tạm** là còn có thể cập nhật."]],
+  ["h","✅ Công việc phòng tôi"],
+  ["p","Xem các việc của phòng trong tháng: tiến độ, hạn, kết quả và đánh giá. Bấm vào một việc để xem chi tiết."],
+  ["tip","Thấy số liệu chưa đúng? Báo Quản lý phòng bạn để kiểm tra và sửa."]]},
  {id:"phanquyen",ic:"🛡️",t:"Phân quyền",r:ALL,b:[
   ["p","Có 3 vai trò. Quyền được kiểm tra ngay trên máy chủ, nên không ai sửa được dữ liệu ngoài phạm vi của mình."],
   ["table",["Việc","Admin","Quản lý","Nhân viên"],[["Xem báo cáo KPI và công việc","Toàn đội","Toàn đội","Toàn đội"],["Nhập, sửa KPI tháng","Toàn đội","Phòng mình","Của mình"],
@@ -1888,14 +1912,15 @@ function mdText(t){return String(t).split(/(\*\*[^*]+\*\*)/).filter(Boolean).map
 function helpText(sec){return [sec.t,...sec.b.flat(3)].join(" ");}
 function viewHuongDan(){
   const out=h("div",{class:"stack"});const q=fold(S.hdQ||"");const role=S.me?S.me.vai_tro:"";
-  const secs=HELP.filter(s=>!q||fold(helpText(s)).includes(q));
+  const base=staffMode()?HELP.filter(s=>["batdau","congnv","hoidap"].includes(s.id)):HELP.filter(s=>s.id!=="congnv");
+  const secs=base.filter(s=>!q||fold(helpText(s)).includes(q));
   const roleName={admin:"Admin",quan_ly:"Quản lý",nhan_vien:"Nhân viên"};
   const head=h("div",{class:"panel hd-hero"},h("div",{},h("h2",{},"📖 Hướng dẫn sử dụng EasySupport"),
       h("p",{class:"muted"},role&&roleName[role]?`Bạn đang dùng tài khoản ${roleName[role]}. Các mục dành cho bạn có nhãn “Dành cho bạn”.`:"Chọn một mục ở mục lục, hoặc gõ từ khóa để tìm.")),
     h("input",{type:"search",placeholder:"Tìm trong hướng dẫn… (ví dụ: mục tiêu, chốt kế hoạch)","aria-label":"Tìm trong hướng dẫn",value:S.hdQ||"",class:"hd-search",
       oninput:e=>{S.hdQ=e.target.value;clearTimeout(S._hq);S._hq=setTimeout(()=>{render();const i=document.querySelector(".hd-search");if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}},250);}}));
   out.append(head);
-  const toc=h("nav",{class:"panel hd-toc","aria-label":"Mục lục"},h("div",{class:"hd-toc-h"},"Mục lục"),HELP.map(s=>h("a",{href:"#hd-"+s.id,class:"hd-link"+(secs.includes(s)?"":" dim"),
+  const toc=h("nav",{class:"panel hd-toc","aria-label":"Mục lục"},h("div",{class:"hd-toc-h"},"Mục lục"),base.map(s=>h("a",{href:"#hd-"+s.id,class:"hd-link"+(secs.includes(s)?"":" dim"),
     onclick:e=>{e.preventDefault();const el=document.getElementById("hd-"+s.id);if(el)el.scrollIntoView({behavior:"smooth",block:"start"});}},h("span",{},s.ic),h("span",{},s.t))));
   const body=h("div",{class:"hd-body stack"});
   if(!secs.length)body.append(h("div",{class:"panel empty"},h("p",{class:"muted"},"Không tìm thấy nội dung phù hợp. Thử từ khóa khác.")));
@@ -2105,7 +2130,7 @@ function bellOff(){return new Set(bellLS(bellKey("off"),[]));}
 const dLeft=iso=>Math.round((parseISO(iso)-parseISO(todayISO()))/864e5);
 function bellSoon(){clearTimeout(S._bellT);S._bellT=setTimeout(()=>bellCompute().catch(()=>{}),400);}
 async function bellCompute(){
-  if(!S.authMode||!S.me||S.gate||!writable())return;
+  if(!S.authMode||!S.me||S.gate||!writable()||staffMode())return;
   const items=[];const add=(g,id,ic,lv,title,body,go,ts)=>items.push({g,id,ic,lv,title,body,go,ts:ts||""});
   const today=todayISO(),th=thisMonth(),pv=shiftMonth(th,-1),day=+today.slice(8),last=new Date(+th.slice(0,4),+th.slice(5),0).getDate(),endSoon=day>last-5,early=day<=7;
   const adm=isAdmin(),mgr=isMgr()&&!adm,myPb=myPbId(),ma=myMa();
@@ -2173,6 +2198,7 @@ async function bellCompute(){
       log.filter(x=>x.boi&&x.boi!==myName&&x.boi!=="Hệ thống"&&new Date(x.luc)>since).slice(0,5).forEach(x=>{const F={vai_tro:"vai trò",pb_id:"phòng phụ trách",ma_nv:"Mã NV"};
         add("ht",`ht-log-${x.id||x.luc}`,"🔁","info",`${x.boi} vừa đổi ${F[x.truong]||x.truong}`,`${x.truong==="pb_id"?(pbName(x.cu)||"(trống)"):(x.cu||"(trống)")} → ${x.truong==="pb_id"?(pbName(x.moi)||"(trống)"):(x.moi||"(trống)")}`,()=>go("taikhoan"),x.luc);});}catch(e){}
   }
+  if(mgr&&+S.me.pending)add("ht",`ht-pend-pb-${S.me.pending}`,"👤","warn",`${S.me.pending} người đăng ký chờ bạn duyệt`,"Kiểm tra Mã NV rồi duyệt trong mục Tài khoản.",()=>go("taikhoan"));
   if(mgr&&!myPb)add("ht","ht-nopb","🏢","warn","Bạn chưa chọn phòng phụ trách","Chưa chọn thì bạn chỉ xem được, chưa sửa được dữ liệu.",()=>go("taikhoan"));
   if(!adm&&!ma)add("ht","ht-noma","🪪","warn","Tài khoản chưa gắn Mã NV","Nhắn Admin gắn Mã NV để nhập được KPI của bạn.",null);
   /* ---------- 📢 Thông báo chung ---------- */
@@ -2260,6 +2286,101 @@ function openNoticeEditor(n){
           back.remove();toast(n.id?"Đã sửa thông báo.":`Đã đăng thông báo tới ${d.pham_vi==="all"?"cả đội":pbName(d.pham_vi)}.`);bellSoon();}
         catch(err){b.disabled=false;toast(/tb_save|kpi_thong_bao/.test(String(err.message||""))?"Chưa có bảng thông báo. Admin chạy file thong_bao.sql trong Supabase.":errMsg(err));}}},n.id?"Lưu":"Đăng thông báo"))));
   document.body.append(back);setTimeout(()=>tt.focus(),30);}
+
+/* =====================================================================
+   CỔNG NHÂN VIÊN: KPI của tôi, Công việc phòng tôi (chỉ xem)
+   ===================================================================== */
+const STAFF_VIEWS=["toi","cvtoi","caidat","huongdan"];
+const STAFF_TABS=[["toi","KPI của tôi","dash"],["cvtoi","Công việc","check"],["caidat","Cài đặt","sliders"],["huongdan","Hướng dẫn","book"]];
+const staffMode=()=>!!(S.authMode&&S.me&&S.me.vai_tro==="nhan_vien");
+function viewToi(){
+  const out=h("div",{class:"stack"});const ma=myMa();const n=ma&&nvByMa(ma);
+  if(!ma||!n){out.append(h("div",{class:"panel empty"},h("div",{class:"big-emoji"},"🪪"),h("h2",{},"Tài khoản chưa gắn Mã NV"),
+    h("p",{class:"muted"},"Nhờ Quản lý phòng bạn hoặc Admin kiểm tra lại Mã NV trong mục Tài khoản.")));return out;}
+  const mine=[...S.kpi.values()].filter(r=>fold(r.ma)===fold(n.ma)).sort((a,b)=>a.thang.localeCompare(b.thang));
+  const months=[...new Set([...mine.map(r=>r.thang),thisMonth()])].sort();
+  if(!S.toiM||!months.includes(S.toiM))S.toiM=mine.length?mine[mine.length-1].thang:thisMonth();
+  const th=S.toiM,idx=months.indexOf(th);
+  const sel=h("select",{"aria-label":"Tháng",onchange:e=>{S.toiM=e.target.value;render();}},[...months].reverse().map(m=>h("option",{value:m},monthLabel(m))));sel.value=th;
+  out.append(h("div",{class:"row mbar"},h("button",{class:"ghost icon-btn",type:"button","aria-label":"Tháng trước",disabled:idx<=0,onclick:()=>{S.toiM=months[idx-1];render();}},"‹"),sel,
+    h("button",{class:"ghost icon-btn",type:"button","aria-label":"Tháng sau",disabled:idx>=months.length-1,onclick:()=>{S.toiM=months[idx+1];render();}},"›")));
+  const r=mine.find(x=>x.thang===th),c=r?calc(r):null;
+  const p=pbById(n.pb);const locked=typeof monthLocked==="function"&&monthLocked(th);
+  out.append(h("div",{class:"panel tk-profile toi-head"},avatar(n.ten),
+    h("div",{class:"tkp-main"},h("div",{class:"tkp-name"},n.ten,cvTag(n.ma)),
+      h("div",{class:"tkp-facts"},[["Mã NV",n.ma],["Phòng ban",p?p.ten:"—"],["Ngày chính thức",n.nct?fmtFull(n.nct):"—"],["Thâm niên",seniority(n.nct)]]
+        .map(([k,v])=>h("span",{},h("em",{},k),h("strong",{},v))))),
+    S.chotOk&&r?h("span",{class:"chot-tag "+(locked?"ok":"warn")},locked?"🔒 Số liệu đã chốt":"✏️ Số liệu tạm, có thể còn cập nhật"):null));
+  if(!c){out.append(h("div",{class:"panel empty"},h("div",{class:"big-emoji"},"🕒"),h("h2",{},`Chưa có số liệu ${monthLabel(th).toLowerCase()}`),
+    h("p",{class:"muted"},"Quản lý phòng bạn sẽ nhập KPI tháng này. Quay lại sau nhé.")));}
+  else{
+    const prev=mine.find(x=>x.thang===shiftMonth(th,-1)),cp=prev?calc(prev):null;
+    const pct=c.avg!=null&&c.chuan?c.avg/c.chuan*100:null;
+    out.append(h("div",{class:"tiles tiles-4"},
+      tkTile("KPI tháng (case)",fmt(c.total,0),`${fmt(c.tt,1)} công thực tế`,cp?[h("span",{},chg(c.total,cp.total||null,"pct")," so tháng trước")]:null),
+      tkTile("TB case/ngày",fmt(c.avg),c.chuan!=null?`Mục tiêu ${fmt(c.chuan)} case/ngày`:"Chưa có mục tiêu",cp?[h("span",{},chg(c.avg,cp.avg,"pct")," so tháng trước")]:null),
+      tkTile("Kết quả",c.pass==null?"—":c.pass?"Đạt ✅":"Chưa đạt",pct!=null?`Bằng ${fmt(pct,0)}% mục tiêu`:"",null),
+      tkTile("Ngày nghỉ / Giờ trực",`${fmt(c.nghi,1)} / ${fmt(c.truc,1)}`,`Công chuẩn ${fmt(c.cong,1)}`,null)));
+    if(pct!=null){const miss=c.chuan*c.tt-c.total;
+      out.append(h("div",{class:"panel toi-goal"},h("div",{class:"row",style:"justify-content:space-between"},h("strong",{},"Tiến độ so với mục tiêu"),h("strong",{class:c.pass?"ok-t":"warn-t"},fmt(pct,0)+"%")),
+        h("div",{class:"toi-bar"},h("span",{style:`width:${Math.min(100,pct)}%`,class:c.pass?"ok":"warn"})),
+        h("p",{class:"small muted",style:"margin-top:8px"},c.pass?`🎉 Bạn đã vượt mục tiêu ${fmt(c.total-c.chuan*c.tt,0)} case. Giỏi lắm!`:
+          `Cần thêm khoảng ${fmt(Math.ceil(miss),0)} case (tương đương ${fmt(miss/Math.max(1,c.tt),1)} case/ngày công) để đạt mục tiêu.`)));}
+    const dvs=dvFor(r.pb||(p&&p.ten)||"");const mx=Math.max(1,...dvs.map(d=>+((r.sl||{})[d.ma])||0));
+    out.append(h("div",{class:"panel"},h("div",{class:"panel-head"},h("h3",{},"Chi tiết theo dịch vụ"),h("span",{class:"small muted"},monthLabel(th))),
+      h("div",{class:"toi-svc"},dvs.map(d=>{const v=+((r.sl||{})[d.ma])||0;
+        return h("div",{class:"ts-row"},h("span",{class:"ts-name"},d.ten||d.ma),h("span",{class:"ts-bar"},h("span",{style:`width:${v/mx*100}%`})),h("strong",{},fmt(v,0)));}))));}
+  // 12 tháng gần nhất tính tới tháng đang xem
+  const last12=Array.from({length:12},(_,i)=>shiftMonth(th,i-11));
+  const rows=last12.map(m=>{const x=mine.find(y=>y.thang===m);return {m,c:x?calc(x):null};});
+  const box=h("div",{class:"chartbox",style:"height:280px"},h("canvas",{"aria-label":"KPI 12 tháng"}));
+  out.append(h("div",{class:"panel"},h("div",{class:"panel-head"},h("h3",{},"KPI 12 tháng gần nhất"),h("span",{class:"small muted"},`Đạt ${rows.filter(x=>x.c&&x.c.pass===true).length}/${rows.filter(x=>x.c&&x.c.pass!=null).length} tháng`)),box,
+    h("div",{class:"scroll",style:"margin-top:14px"},h("table",{class:"grid"},h("thead",{},h("tr",{},["Tháng","KPI tháng","Công TT","TB/ngày","Mục tiêu","Kết quả"].map((x,i)=>h("th",{class:i?"":"l"},x)))),
+      h("tbody",{},[...rows].reverse().filter(x=>x.c).map(({m,c})=>h("tr",{},h("td",{class:"l"},h("strong",{},monthLabel(m))),h("td",{},fmt(c.total,0)),h("td",{},fmt(c.tt,1)),
+        h("td",{class:"tb "+(c.pass===true?"ok":c.pass===false?"bad":"")},fmt(c.avg)),h("td",{},fmt(c.chuan)),h("td",{class:"c"},kqChip(c)))))))));
+  S.after.push(()=>{const ok=cv("--ok"),bad=cv("--bad"),brand=cv("--brand"),ink=cv("--ink");
+    const ch=mkChart(box.querySelector("canvas"),{data:{labels:rows.map(x=>"T"+(+x.m.slice(5))+"/"+x.m.slice(2,4)),datasets:[
+      {type:"bar",label:"TB case/ngày",data:rows.map(x=>x.c?x.c.avg:null),backgroundColor:rows.map(x=>x.c&&x.c.pass===true?ok:x.c&&x.c.pass===false?bad:brand),borderRadius:5,maxBarThickness:34},
+      {type:"line",label:"Mục tiêu",data:rows.map(x=>x.c?x.c.chuan:null),borderColor:ink,backgroundColor:ink,borderDash:[6,4],pointRadius:2,spanGaps:true}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom"}},scales:{x:{grid:{display:false}},y:{beginAtZero:true}}}});if(ch)S.charts.push(ch);});
+  return out;}
+function viewCvToi(){
+  const out=h("div",{class:"stack"});
+  if(cvNeedUpgrade()){out.append(h("p",{class:"muted"},"Chưa có phân hệ công việc."));return out;}
+  const pb=nvPbId(myMa());
+  if(!pb){out.append(h("div",{class:"panel empty"},h("p",{class:"muted"},"Tài khoản chưa gắn Mã NV nên chưa xác định được phòng của bạn.")));return out;}
+  const th=S.cvMonth||(S.cvMonth=thisMonth());
+  out.append(h("div",{class:"row"},cvMonthBar(()=>S.cvMonth,v=>{S.cvMonth=v;render();})));
+  if(!cvReady(th,th)){out.append(h("p",{class:"muted"},S.cv.err||"Đang tải công việc…"));return out;}
+  out.append(cvBoardPb(th,pb,S.cv.tasks.filter(t=>t.thang===th&&taskPb(t)===pb)));
+  return out;}
+
+/* ---------- duyệt người đăng ký (Admin: mọi phòng; Quản lý: phòng mình) ---------- */
+function pendingPanel(){
+  if(!S.pend&&!S.pendLoading){S.pendLoading=true;
+    sbRpc("kpi_pending_list",{}).then(l=>{S.pend=l||[];S.pendErr=null;}).catch(e=>{S.pend=[];S.pendErr=errMsg(e);})
+      .finally(()=>{S.pendLoading=false;if(S.view==="taikhoan")render();});}
+  if(!S.pend)return h("div",{class:"panel"},h("p",{class:"muted"},"Đang tải danh sách chờ duyệt…"));
+  if(S.pendErr&&/kpi_pending_list|function/.test(S.pendErr))return h("p",{class:"banner"},"Chưa có chức năng duyệt theo phòng. Admin chạy file cong_nhan_vien.sql trong Supabase.");
+  const adm=isAdmin();const list=S.pend;
+  const act=async(m,ok)=>{
+    if(!ok&&!confirm(`Từ chối tài khoản ${m.email}? Tài khoản sẽ bị khóa.`))return;
+    try{S.busy=true;await sbRpc("kpi_duyet_nv",{p_user:m.id,p_ok:ok});S.pend=null;S.members=null;await loadRemote();
+      toast(ok?`Đã duyệt ${m.ho_ten||m.email}.`:`Đã từ chối ${m.email}.`);render();}catch(e){toast(errMsg(e));}finally{S.busy=false;}};
+  return h("div",{class:"panel pend-panel"},h("div",{class:"panel-head"},h("h3",{},`👤 Người đăng ký chờ duyệt${adm?"":" vào phòng bạn"}`),h("span",{class:"chip "+(list.length?"warn":"ok")},list.length?`${list.length} người`:"Không có ai")),
+    !list.length?h("p",{class:"small muted"},"Khi có người đăng ký chọn "+(adm?"một phòng ban":"phòng của bạn")+", họ sẽ hiện ở đây để bạn kiểm tra Mã NV và duyệt."):
+    h("div",{class:"pend-list"},list.map(m=>{
+      const okMa=!!m.nv_ten,samePb=m.nv_pb&&m.nv_pb===m.pb_dang_ky;const canOk=okMa&&!m.da_gan&&(adm||samePb);
+      const check=!m.ma_nv_dang_ky?h("span",{class:"pc bad"},"✗ Chưa khai Mã NV"):!okMa?h("span",{class:"pc bad"},`✗ Mã ${m.ma_nv_dang_ky} không có trong Danh mục`):
+        m.da_gan?h("span",{class:"pc bad"},`✗ Mã ${m.ma_nv_dang_ky} đã gắn cho tài khoản khác`):
+        !samePb?h("span",{class:"pc warn"},`⚠ Mã ${m.ma_nv_dang_ky} (${m.nv_ten}) thuộc ${pbName(m.nv_pb)||"phòng khác"}`):
+        h("span",{class:"pc ok"},`✓ Mã ${m.ma_nv_dang_ky} khớp: ${m.nv_ten}`);
+      return h("div",{class:"pend-item"},avatar(m.ho_ten||m.email),
+        h("div",{class:"pi-main"},h("div",{},h("strong",{},m.ho_ten||"(chưa ghi tên)"),h("span",{class:"small muted"}," · "+m.email)),
+          h("div",{class:"small muted"},`Đăng ký vào ${pbName(m.pb_dang_ky)||"(không chọn phòng)"} lúc ${new Date(m.tao_luc).toLocaleString("vi-VN",{hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"})}`),check),
+        h("div",{class:"pi-acts"},h("button",{class:"btn",type:"button",disabled:!canOk,title:canOk?"Duyệt thành Nhân viên":"Mã NV chưa hợp lệ, không duyệt được",onclick:()=>act(m,true)},"Duyệt"),
+          h("button",{class:"ghost danger",type:"button",onclick:()=>act(m,false)},"Từ chối")));})),
+    list.length&&!adm?h("p",{class:"hint",style:"margin-top:10px"},"Duyệt xong, người đó trở thành Nhân viên, chỉ xem được KPI của mình và công việc của phòng. Mã NV sai hoặc thuộc phòng khác thì nhờ Admin xử lý."):null);}
 
 /* ---------- lời chào theo buổi ---------- */
 function greetInfo(d){d=d||new Date();const m=d.getHours()*60+d.getMinutes(),wd=d.getDay(),dd=d.getDate(),mm=d.getMonth()+1;

@@ -909,3 +909,25 @@ body{background:
 .perm-note{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.35}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .perm-v.all{color:#93C5FD}:root:not([data-theme="light"]) .perm-v.pb{color:#5EEAD4}
   :root:not([data-theme="light"]) .perm-v.me{color:#86EFAC}:root:not([data-theme="light"]) .perm-v.yes{color:#C4B5FD}}
+
+/* ===== cổng nhân viên ===== */
+.toi-head{align-items:center}
+.toi-goal .toi-bar{height:12px;border-radius:999px;background:var(--surface-2);overflow:hidden;margin-top:10px}
+.toi-goal .toi-bar span{display:block;height:100%;border-radius:999px}
+.toi-goal .toi-bar span.ok{background:linear-gradient(90deg,#34D399,var(--ok))}
+.toi-goal .toi-bar span.warn{background:linear-gradient(90deg,#FBBF24,#F59E0B)}
+.ok-t{color:var(--ok)}.warn-t{color:color-mix(in srgb,var(--warn) 75%,var(--ink))}
+.toi-svc{display:flex;flex-direction:column;gap:8px}
+.ts-row{display:grid;grid-template-columns:minmax(110px,180px) 1fr 70px;gap:12px;align-items:center}
+.ts-name{font-size:14.5px}
+.ts-bar{height:10px;border-radius:999px;background:var(--surface-2);overflow:hidden}
+.ts-bar span{display:block;height:100%;border-radius:999px;background:var(--brand)}
+.ts-row strong{text-align:right}
+/* ===== duyệt người đăng ký ===== */
+.pend-panel{border-left:4px solid var(--warn)}
+.pend-list{display:flex;flex-direction:column;gap:10px}
+.pend-item{display:flex;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;flex-wrap:wrap}
+.pend-item .pi-main{flex:1;min-width:220px;display:flex;flex-direction:column;gap:3px}
+.pend-item .pi-acts{display:flex;gap:8px}
+.pc{font-size:13px;font-weight:600}
+.pc.ok{color:var(--ok)}.pc.warn{color:color-mix(in srgb,var(--warn) 75%,var(--ink))}.pc.bad{color:var(--bad)}
