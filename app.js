@@ -1,6 +1,6 @@
 (function(){
 "use strict";
-const VIEWS=[["toi","KPI của tôi","dash"],["cvtoi","Công việc phòng tôi","check"],["tonghop","Tổng hợp KPI","dash"],["phongban","Theo phòng ban","building"],["dichvu","Theo dịch vụ","layers"],["nhap","Nhập KPI tháng","plus"],["congviec","Công việc tháng","check"],["baocaocv","Báo cáo công việc","pie"],["thongke","Báo cáo thống kê","stats"],["danhmuc","Danh mục","list"],["caidat","Cài đặt","sliders"],["taikhoan","Tài khoản","users"],["huongdan","Hướng dẫn","book"],["them","Thêm","more"]];
+const VIEWS=[["toi","KPI của tôi","dash"],["cvtoi","Công việc phòng tôi","check"],["tonghop","Tổng hợp KPI","dash"],["phongban","Theo phòng ban","building"],["dichvu","Theo dịch vụ","layers"],["nhap","Nhập KPI tháng","plus"],["congviec","Công việc tháng","check"],["baocaocv","Báo cáo công việc","pie"],["thongke","Báo cáo thống kê","stats"],["daotao","Đào tạo","grad"],["danhmuc","Danh mục","list"],["caidat","Cài đặt","sliders"],["taikhoan","Tài khoản","users"],["huongdan","Hướng dẫn","book"],["them","Thêm","more"]];
 const TABS=[["tonghop","Tổng hợp","dash"],["congviec","Công việc","check"],["nhap","Nhập","plus"],["baocaocv","Báo cáo","pie"],["them","Thêm","more"]];
 const ICONS={
   dash:'<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
@@ -15,6 +15,7 @@ const ICONS={
   building:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2M10 21v-3h4v3"/>',
   book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h7M9 11h5"/>',
   stats:'<path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 6-7"/><circle cx="7" cy="14" r="1"/><circle cx="20" cy="6" r="1"/>',
+  grad:'<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2.5 9 2.5 12 0v-5"/><path d="M22 10v6"/>',
   check:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>',
   pie:'<path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/>',
   layers:'<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>',
@@ -325,6 +326,14 @@ function errMsg(e){
   {const mm=raw.match(/thang_da_chot:(\d{4})-(\d{2})/);if(mm)return `Tháng ${+mm[2]}/${mm[1]} đã chốt sổ, không sửa được. Cần sửa thì nhờ Admin mở lại tháng.`;}
   if(/phong_da_xac_nhan/.test(raw))return "Phòng bạn đã xác nhận số liệu tháng này. Cần sửa thì nhờ Quản lý hủy xác nhận.";
   if(/can_ly_do/.test(raw))return "Cần ghi lý do khi mở lại tháng đã chốt.";
+  if(/khong_co_quyen_dao_tao/.test(raw))return "Bạn không phụ trách đào tạo của bộ phận này.";
+  if(/chi_truong_bo_phan_duyet/.test(raw))return "Chỉ Trưởng bộ phận hoặc Admin mới duyệt, cho hết hiệu lực hoặc xóa tài liệu đã duyệt.";
+  if(/thieu_ten_tai_lieu/.test(raw))return "Nhập tên tài liệu.";
+  if(/dap_an_khong_hop_le/.test(raw))return "Có câu hỏi ghi đáp án đúng không hợp lệ.";
+  if(/can_it_nhat_2_lua_chon/.test(raw))return "Mỗi câu hỏi cần ít nhất 2 đáp án.";
+  if(/thieu_noi_dung_cau_hoi/.test(raw))return "Có câu hỏi bị trống nội dung.";
+  if(/Bucket not found/i.test(raw))return "Chưa có nơi lưu tài liệu. Admin chạy file dao_tao.sql trong Supabase.";
+  if(/exceeded the maximum allowed size|Payload too large/i.test(raw))return "File lớn hơn 50 MB. Với video dài, hãy dán đường dẫn YouTube hoặc Drive.";
   if(/nhan_vien_chi_xem/.test(raw))return "Tài khoản Nhân viên chỉ xem được số liệu. Quản lý phòng bạn sẽ nhập KPI giúp.";
   if(/ma_nv_khong_thuoc_phong/.test(raw))return "Mã NV này không thuộc phòng bạn. Nhờ Admin kiểm tra.";
   if(/thieu_ma_nv/.test(raw))return "Người này chưa khai Mã NV.";
@@ -1372,7 +1381,7 @@ function autoBackupLine(){
   .catch(()=>{el.textContent="";});
   return el;}
 function viewMore(){
-  const items=[["thongke","Báo cáo thống kê","stats","Tổng hợp kỳ, hồ sơ nhân viên, phòng ban, nhân sự"],["phongban","Theo phòng ban","building","KPI trung bình, so sánh nhân viên"],["dichvu","Theo dịch vụ","layers","KPI từng dịch vụ theo tháng, năm"],
+  const items=[["daotao","Đào tạo","grad","Tài liệu, câu hỏi ôn tập theo bộ phận"],["thongke","Báo cáo thống kê","stats","Tổng hợp kỳ, hồ sơ nhân viên, phòng ban, nhân sự"],["phongban","Theo phòng ban","building","KPI trung bình, so sánh nhân viên"],["dichvu","Theo dịch vụ","layers","KPI từng dịch vụ theo tháng, năm"],
     ["danhmuc","Danh mục","list","Nhân viên, dịch vụ, phòng ban, công việc"],["caidat","Cài đặt","sliders","Tài khoản của tôi, sao lưu"]];
   if(S.authMode&&isAdmin())items.push(["taikhoan","Tài khoản","users","Duyệt và phân quyền"+(S.me&&+S.me.pending?` (${S.me.pending} chờ duyệt)`:"")]);
   else if(S.authMode&&isMgr())items.push(["taikhoan","Tài khoản","users","Chọn phòng ban phụ trách của bạn"]);
@@ -1399,7 +1408,7 @@ function renderNav(){
     h("button",{type:"button",class:"nv","aria-current":S.view===k?"page":null,onclick:()=>go(k)},icon(ic),h("span",{class:"lb"},l),badge(k))));
   const tb=document.getElementById("tabbar");
   if(tb)tb.replaceChildren(...(staffMode()?STAFF_TABS:TABS).map(([k,l,ic])=>h("button",{type:"button",class:"tb"+(k==="nhap"?" tb-main":""),
-    "aria-current":(S.view===k||(k==="them"&&["danhmuc","caidat","taikhoan","them","phongban","dichvu","huongdan","thongke"].includes(S.view)))?"page":null,onclick:()=>go(k)},icon(ic),h("span",{class:"lb"},l),badge(k))));
+    "aria-current":(S.view===k||(k==="them"&&["danhmuc","caidat","taikhoan","them","phongban","dichvu","huongdan","thongke","daotao"].includes(S.view)))?"page":null,onclick:()=>go(k)},icon(ic),h("span",{class:"lb"},l),badge(k))));
   const t=document.getElementById("page-title");if(t)t.textContent=TITLES[S.view]||"";
   const e=document.getElementById("eyebrow");if(e)e.textContent=longDate(todayISO());
   document.title=(TITLES[S.view]?TITLES[S.view]+" – ":"")+"EasySupport – Đội Hỗ trợ & CSKH";}
@@ -1416,7 +1425,7 @@ function render(){
   renderNav();destroyCharts();S.after=[];
   const wrap=h("div",{class:"stack"});const b=statusBanner();if(b)wrap.append(b);
   if(S.status==="ready"&&S.authMode!==undefined){const gr=greetEl();if(gr)wrap.append(gr);const bd=bdayEl();if(bd)wrap.append(bd);}
-  if(S.status==="ready"){const fn={tonghop:viewTongHop,phongban:viewPhongBan,dichvu:viewDichVu,nhap:viewNhap,congviec:viewCongViec,baocaocv:viewBaoCaoCV,thongke:viewThongKe,danhmuc:viewDanhMuc,caidat:viewSettings,taikhoan:viewAccounts,huongdan:viewHuongDan,toi:viewToi,cvtoi:viewCvToi,them:viewMore}[S.view]||viewTongHop;wrap.append(fn());}
+  if(S.status==="ready"){const fn={tonghop:viewTongHop,phongban:viewPhongBan,dichvu:viewDichVu,nhap:viewNhap,congviec:viewCongViec,baocaocv:viewBaoCaoCV,thongke:viewThongKe,danhmuc:viewDanhMuc,caidat:viewSettings,taikhoan:viewAccounts,huongdan:viewHuongDan,daotao:viewDaoTao,toi:viewToi,cvtoi:viewCvToi,them:viewMore}[S.view]||viewTongHop;wrap.append(fn());}
   document.getElementById("main").replaceChildren(wrap);chartDefaults();renderSync();
   S.after.forEach(f=>f());S.after=[];}
 function softRender(){if(S.gate||S.view==="taikhoan"||S.cvModal)return;
@@ -1480,6 +1489,7 @@ function viewAccounts(){
       h("tbody",{},[["Xem báo cáo KPI, công việc, thống kê","all","all","me|chỉ KPI của mình và công việc phòng mình"],
         ["Nhập, sửa KPI tháng","all","pb","-"],
         ["Duyệt người đăng ký","all","pb","-"],
+        ["Đào tạo: tài liệu, câu hỏi","all","pb|duyệt tài liệu của bộ phận mình","-|trừ người được giao phụ trách đào tạo"],
         ["Sửa mục tiêu KPI","all","pb","-"],
         ["Thêm, sửa nhân viên","all","pb","-"],
         ["Xác nhận số liệu tháng","all","pb","-"],
@@ -1831,6 +1841,17 @@ const HELP=[
   ["h","✅ Công việc phòng tôi"],
   ["p","Xem các việc của phòng trong tháng: tiến độ, hạn, kết quả và đánh giá. Bấm vào một việc để xem chi tiết."],
   ["tip","Thấy số liệu chưa đúng? Báo Quản lý phòng bạn để kiểm tra và sửa."]]},
+ {id:"daotao",ic:"🎓",t:"Đào tạo",r:ALL,b:[
+  ["p","Mục **Đào tạo** gồm thư viện tài liệu và câu hỏi ôn tập của 4 bộ phận, chia theo **8 tuần thử việc** và **từng tháng** cho nhân viên chính thức."],
+  ["table",["Vai trò","Làm được gì"],[["Nhân viên thử việc","Xem tài liệu đã duyệt của các tuần đã mở (theo Ngày thử việc), ôn tập không giới hạn"],["Nhân viên chính thức","Xem thư viện và ôn tập của bộ phận mình"],
+    ["Người phụ trách đào tạo","Thêm, sửa tài liệu; nhập, sửa, duyệt câu hỏi"],["Trưởng bộ phận (Quản lý)","Như người phụ trách, thêm duyệt tài liệu, cho tài liệu hết hiệu lực, sửa lộ trình 8 tuần"],
+    ["Admin","Toàn quyền; gắn phòng ban vào bộ phận, chọn người phụ trách"]]],
+  ["h","Soạn câu hỏi bằng Claude"],
+  ["steps",["Ở một tuần hoặc tháng, bấm **📥 Nhập câu hỏi**, rồi **📋 Chép câu lệnh mẫu**.","Mở Claude, tải tài liệu lên, dán câu lệnh mẫu. Claude trả về bảng hoặc file Excel 11 cột.",
+    "Quay lại web: chọn file Excel, hoặc sao chép bảng trong khung chat rồi dán vào ô **Hoặc dán bảng**. Kiểm tra bản xem trước rồi bấm **Nhập**.","Câu hỏi vào **Chờ duyệt**. Bấm **Duyệt câu hỏi** để xem đáp án, giải thích, sửa hoặc loại từng câu."]],
+  ["h","Ôn tập"],
+  ["p","Bấm **▶ Ôn tập**: chọn đáp án là biết ngay đúng sai, kèm giải thích và nguồn. Lần sau, câu bạn làm sai được hỏi lại trước. Thấy câu hỏi sai, bấm **⚠ Báo câu hỏi sai**."],
+  ["tip","Tài liệu chuyển **Hết hiệu lực** thì các câu hỏi lấy từ tài liệu đó tự về Chờ duyệt để rà soát. File tải lên tối đa 50 MB; video dài nên dán đường dẫn YouTube hoặc Drive."]]},
  {id:"phanquyen",ic:"🛡️",t:"Phân quyền",r:ALL,b:[
   ["p","Có 3 vai trò. Quyền được kiểm tra ngay trên máy chủ, nên không ai sửa được dữ liệu ngoài phạm vi của mình."],
   ["table",["Việc","Admin","Quản lý","Nhân viên"],[["Xem báo cáo KPI và công việc","Toàn đội","Toàn đội","Toàn đội"],["Nhập, sửa KPI tháng","Toàn đội","Phòng mình","Của mình"],
@@ -1912,7 +1933,7 @@ function mdText(t){return String(t).split(/(\*\*[^*]+\*\*)/).filter(Boolean).map
 function helpText(sec){return [sec.t,...sec.b.flat(3)].join(" ");}
 function viewHuongDan(){
   const out=h("div",{class:"stack"});const q=fold(S.hdQ||"");const role=S.me?S.me.vai_tro:"";
-  const base=staffMode()?HELP.filter(s=>["batdau","congnv","hoidap"].includes(s.id)):HELP.filter(s=>s.id!=="congnv");
+  const base=staffMode()?HELP.filter(s=>["batdau","congnv","daotao","hoidap"].includes(s.id)):HELP.filter(s=>s.id!=="congnv");
   const secs=base.filter(s=>!q||fold(helpText(s)).includes(q));
   const roleName={admin:"Admin",quan_ly:"Quản lý",nhan_vien:"Nhân viên"};
   const head=h("div",{class:"panel hd-hero"},h("div",{},h("h2",{},"📖 Hướng dẫn sử dụng EasySupport"),
@@ -2290,8 +2311,8 @@ function openNoticeEditor(n){
 /* =====================================================================
    CỔNG NHÂN VIÊN: KPI của tôi, Công việc phòng tôi (chỉ xem)
    ===================================================================== */
-const STAFF_VIEWS=["toi","cvtoi","caidat","huongdan"];
-const STAFF_TABS=[["toi","KPI của tôi","dash"],["cvtoi","Công việc","check"],["caidat","Cài đặt","sliders"],["huongdan","Hướng dẫn","book"]];
+const STAFF_VIEWS=["toi","cvtoi","daotao","caidat","huongdan"];
+const STAFF_TABS=[["toi","KPI của tôi","dash"],["cvtoi","Công việc","check"],["daotao","Đào tạo","grad"],["caidat","Cài đặt","sliders"],["huongdan","Hướng dẫn","book"]];
 const staffMode=()=>!!(S.authMode&&S.me&&S.me.vai_tro==="nhan_vien");
 function viewToi(){
   const out=h("div",{class:"stack"});const ma=myMa();const n=ma&&nvByMa(ma);
@@ -2381,6 +2402,316 @@ function pendingPanel(){
         h("div",{class:"pi-acts"},h("button",{class:"btn",type:"button",disabled:!canOk,title:canOk?"Duyệt thành Nhân viên":"Mã NV chưa hợp lệ, không duyệt được",onclick:()=>act(m,true)},"Duyệt"),
           h("button",{class:"ghost danger",type:"button",onclick:()=>act(m,false)},"Từ chối")));})),
     list.length&&!adm?h("p",{class:"hint",style:"margin-top:10px"},"Duyệt xong, người đó trở thành Nhân viên, chỉ xem được KPI của mình và công việc của phòng. Mã NV sai hoặc thuộc phòng khác thì nhờ Admin xử lý."):null);}
+
+/* =====================================================================
+   🎓 ĐÀO TẠO (đợt 1): thư viện tài liệu, ngân hàng câu hỏi, ôn tập
+   ===================================================================== */
+const DT_TT={nhap:["Nháp","warn"],da_duyet:["Đã duyệt","ok"],het_hieu_luc:["Hết hiệu lực",""]};
+const DT_KHO={1:"Dễ",2:"Vừa",3:"Khó"};
+const fmtBytes=n=>n==null?"":n<1024*1024?Math.max(1,Math.round(n/1024))+" KB":(n/1048576).toFixed(1)+" MB";
+function dtLoad(bp){S.dt=S.dt||{};if(S.dt.loading)return;S.dt.loading=true;
+  sbRpc("dt_load",{p_bp:bp||S.dtBp||null}).then(d=>{S.dt={data:d};S.dtBp=d.bp;})
+    .catch(e=>{S.dt={err:/dt_load|function/.test(String(e.message||""))?"Chưa có mục Đào tạo trong cơ sở dữ liệu. Admin chạy file dao_tao.sql trong Supabase.":errMsg(e)};})
+    .finally(()=>{if(S.dt)S.dt.loading=false;if(S.view==="daotao")render();});}
+const dtReload=()=>{S.dt=null;S.dtBpsDraft=null;dtLoad(S.dtBp);};
+/* ---------- Storage (bucket riêng tư "dao-tao") ---------- */
+async function stCall(method,path,body,headers={}){const tok=await ensureToken();
+  const r=await fetch(SB_URL+"/storage/v1/"+path,{method,headers:{apikey:SB_KEY,Authorization:"Bearer "+(tok||SB_KEY),...headers},body});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw {code:"server",message:j.message||j.error||("Lỗi lưu file "+r.status)};return j;}
+const stPath=p=>p.split("/").map(encodeURIComponent).join("/");
+const stUpload=(path,file)=>stCall("POST","object/dao-tao/"+stPath(path),file,{"Content-Type":file.type||"application/octet-stream","x-upsert":"false"});
+async function stOpen(path){const j=await stCall("POST","object/sign/dao-tao/"+stPath(path),JSON.stringify({expiresIn:3600}),{"Content-Type":"application/json"});
+  const u=j.signedURL||j.signedUrl;window.open(/^https?:/.test(u)?u:SB_URL+"/storage/v1"+u,"_blank","noopener");}
+const stRemove=path=>stCall("DELETE","object/dao-tao",JSON.stringify({prefixes:[path]}),{"Content-Type":"application/json"});
+const slug=s=>String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").replace(/Đ/g,"D").replace(/[^A-Za-z0-9._-]+/g,"-").replace(/-+/g,"-").slice(-80)||"tai-lieu";
+
+function viewDaoTao(){
+  const out=h("div",{class:"stack"});
+  if(!S.dt||(!S.dt.data&&!S.dt.err)){dtLoad();out.append(h("p",{class:"muted"},"Đang tải dữ liệu đào tạo…"));return out;}
+  if(S.dt.err){out.append(h("p",{class:"banner"},S.dt.err));return out;}
+  const D=S.dt.data,staff=staffMode(),role=D.role,canEdit=!!role,canApprove=role==="admin"||role==="truong";
+  const tr=D.track||{},bps=D.bophan||[];
+  if(staff&&!D.bp){out.append(h("div",{class:"panel empty"},h("div",{class:"big-emoji"},"🎓"),h("h2",{},"Chưa xác định được bộ phận đào tạo của bạn"),
+    h("p",{class:"muted"},"Nhờ Admin gắn phòng ban của bạn vào một bộ phận trong mục Đào tạo → Thiết lập.")));return out;}
+  // thẻ bộ phận
+  out.append(h("div",{class:"dt-bps"},bps.filter(b=>!staff||b.id===D.bp).map(b=>h("button",{type:"button",class:"dt-bp"+(b.id===D.bp?" on":""),style:`--bpc:${b.mau||"#3B82F6"}`,
+    onclick:()=>{if(b.id!==D.bp){S.dtBp=b.id;S.dt=null;S.dtKy=null;S.dtBpsDraft=null;render();}}},h("strong",{},b.ten),h("span",{},b.mo_ta||"")))));
+  const tabs=[];if(!staff||tr.thu_viec||true)tabs.push(["thu_viec","Thử việc"]);if(!staff||!tr.thu_viec)tabs.push(["chinh_thuc","Chính thức"]);if(isAdmin()||role==="truong")tabs.push(["thiet_lap","Thiết lập"]);
+  if(staff&&tr.thu_viec)tabs.splice(0,tabs.length,["thu_viec","Thử việc"]);
+  if(!S.dtTab||!tabs.some(t=>t[0]===S.dtTab))S.dtTab=staff&&!tr.thu_viec&&!canEdit?"chinh_thuc":"thu_viec";
+  out.append(h("div",{class:"row"},seg(tabs,S.dtTab,v=>{S.dtTab=v;S.dtKy=null;render();},"Mục đào tạo"),
+    canEdit?h("span",{class:"chip info"},{admin:"Bạn là Admin",truong:"Bạn là Trưởng bộ phận",phutrach:"Bạn phụ trách đào tạo"}[role]):null,
+    staff&&tr.thu_viec?h("span",{class:"chip ok"},`Bạn đang ở tuần ${tr.tuan}/8 thử việc`):null));
+  if(S.dtTab==="thiet_lap"){out.append(dtSettings(D));return out;}
+  const gd=S.dtTab;
+  const LT=(D.lotrinh||{})[D.bp]||(D.lotrinh||{})._mau||[];
+  let kys;
+  if(gd==="thu_viec")kys=Array.from({length:8},(_,i)=>{const t=LT.find(x=>+x.tuan===i+1)||{};return {ky:"T"+(i+1),nhan:"T"+(i+1),ten:t.ten||`Tuần ${i+1}`,mo_ta:t.mo_ta||"",khoa:staff&&tr.thu_viec&&i+1>(+tr.tuan||1)};});
+  else{const ms=new Set([thisMonth(),...D.tailieu.filter(x=>x.giai_doan==="chinh_thuc").map(x=>x.ky),...D.cauhoi.filter(x=>x.giai_doan==="chinh_thuc").map(x=>x.ky),...(S.dtExtraM||[])]);
+    if(canEdit)ms.add(shiftMonth(thisMonth(),1));
+    kys=[...ms].sort().reverse().map(m=>({ky:m,nhan:"T"+(+m.slice(5)),ten:monthLabel(m),mo_ta:"Kiến thức cập nhật trong tháng",khoa:false}));}
+  if(!S.dtKy||!kys.some(k=>k.ky===S.dtKy))S.dtKy=(gd==="thu_viec"&&staff&&tr.thu_viec)?"T"+(tr.tuan||1):gd==="chinh_thuc"?thisMonth():kys[0].ky;
+  const inKy=(arr,k)=>arr.filter(x=>x.giai_doan===gd&&x.ky===k);
+  const left=h("div",{class:"panel dt-weeks"},kys.map(k=>{const tl=inKy(D.tailieu,k.ky),ch=inKy(D.cauhoi,k.ky).filter(q=>q.trang_thai==="da_duyet");
+      return h("button",{type:"button",class:"dt-week"+(k.ky===S.dtKy?" on":"")+(k.khoa?" locked":""),disabled:k.khoa,title:k.khoa?"Tuần này chưa mở":"",onclick:()=>{S.dtKy=k.ky;render();}},
+        h("span",{class:"dw-n"},k.nhan),h("span",{class:"dw-t"},k.ten),h("span",{class:"dw-c"},k.khoa?"🔒":`${tl.length} tl · ${ch.length} câu`));}),
+    gd==="chinh_thuc"&&canEdit?h("button",{class:"ghost",type:"button",style:"margin-top:8px",onclick:()=>{const v=prompt("Thêm tháng (dạng yyyy-mm, ví dụ 2027-01):",shiftMonth(thisMonth(),2));
+      if(v&&/^\d{4}-\d{2}$/.test(v.trim())){S.dtExtraM=[...(S.dtExtraM||[]),v.trim()];S.dtKy=v.trim();render();}}},"＋ Thêm tháng"):null);
+  const K=kys.find(k=>k.ky===S.dtKy);
+  out.append(h("div",{class:"dt-layout"},left,dtWeekPanel(D,gd,K,{canEdit,canApprove,staff})));
+  return out;}
+
+function dtWeekPanel(D,gd,K,P){
+  const box=h("div",{class:"stack"});
+  const docs=D.tailieu.filter(x=>x.giai_doan===gd&&x.ky===K.ky);const qs=D.cauhoi.filter(x=>x.giai_doan===gd&&x.ky===K.ky);
+  const ok=qs.filter(q=>q.trang_thai==="da_duyet"),wait=qs.filter(q=>q.trang_thai==="cho_duyet"),bad=qs.filter(q=>q.bao_sai>0&&q.trang_thai!=="loai");
+  box.append(h("div",{},h("h2",{class:"dt-title"},gd==="thu_viec"?`Tuần ${K.ky.slice(1)} · ${K.ten}`:K.ten),
+    h("p",{class:"muted"},K.mo_ta||"",gd==="thu_viec"?" Học tài liệu trong tuần, ôn tập không giới hạn, làm bài kiểm tra vào cuối tuần.":"")));
+  const act=async(fn,msg)=>{try{S.busy=true;await fn();toast(msg);dtReload();}catch(e){toast(errMsg(e));}finally{S.busy=false;}};
+  // tài liệu
+  box.append(h("div",{class:"panel"},h("div",{class:"panel-head"},h("h3",{},"📚 Tài liệu ",h("span",{class:"small muted"},`${docs.length} tài liệu`)),
+      P.canEdit?h("button",{class:"btn",type:"button",onclick:()=>dtDocEditor(D,gd,K.ky)},"＋ Thêm tài liệu"):null),
+    !docs.length?h("p",{class:"muted"},P.canEdit?"Chưa có tài liệu. Thêm file PDF, Word, PowerPoint, ảnh, video (tối đa 50 MB), hoặc dán đường dẫn Google Drive, SharePoint, YouTube.":"Chưa có tài liệu cho phần này."):
+    h("div",{class:"dt-docs"},docs.map(d=>{const st=DT_TT[d.trang_thai]||["",""];
+      return h("div",{class:"dt-doc"},h("span",{class:"dd-ic"},d.loai==="link"?"🔗":/pdf/.test(d.mime)?"📕":/word|docx?$/.test(d.mime+d.ten_file)?"📘":/sheet|xlsx?$/.test(d.mime+d.ten_file)?"📗":/presentation|pptx?$/.test(d.mime+d.ten_file)?"📙":/video/.test(d.mime)?"🎬":/image/.test(d.mime)?"🖼️":"📄"),
+        h("div",{class:"dd-main"},h("button",{class:"linkish dd-name",type:"button",onclick:async()=>{try{if(d.loai==="link")window.open(d.duong_dan,"_blank","noopener");else await stOpen(d.duong_dan);}catch(e){toast(errMsg(e));}}},d.ten),
+          h("div",{class:"small muted"},[d.chu_de,d.loai==="file"?`${d.ten_file} · ${fmtBytes(d.kich_thuoc)}`:"Đường dẫn ngoài",d.phien_ban>1?`phiên bản ${d.phien_ban}`:"",`${d.tao_boi}`].filter(Boolean).join(" · ")),
+          d.ghi_chu?h("div",{class:"small"},d.ghi_chu):null),
+        P.canEdit?h("span",{class:"chip "+st[1]},st[0]):null,
+        P.canEdit?h("div",{class:"dd-acts"},
+          P.canApprove&&d.trang_thai!=="da_duyet"?h("button",{class:"ghost sm",type:"button",onclick:()=>act(()=>sbRpc("dt_save_doc",{p:{id:d.id,trang_thai:"da_duyet"}}),"Đã duyệt tài liệu. Nhân viên thấy được từ bây giờ.")},"✓ Duyệt"):null,
+          P.canApprove&&d.trang_thai==="da_duyet"?h("button",{class:"ghost sm",type:"button",onclick:()=>{if(confirm("Chuyển tài liệu sang Hết hiệu lực? Các câu hỏi lấy từ tài liệu này sẽ về Chờ duyệt để rà soát."))act(()=>sbRpc("dt_save_doc",{p:{id:d.id,trang_thai:"het_hieu_luc"}}),"Đã chuyển sang Hết hiệu lực.");}},"Hết hiệu lực"):null,
+          h("button",{class:"ghost sm",type:"button",onclick:()=>dtDocEditor(D,gd,K.ky,d)},"Sửa"),
+          h("button",{class:"ghost sm danger",type:"button",onclick:()=>{if(!confirm(`Xóa tài liệu “${d.ten}”?`))return;
+            act(async()=>{const p=await sbRpc("dt_delete_doc",{p_id:d.id});if(p)await stRemove(p).catch(()=>{});},"Đã xóa tài liệu.");}},"Xóa")):null);}))));
+  // câu hỏi
+  box.append(h("div",{class:"panel"},h("div",{class:"panel-head"},h("h3",{},"❓ Câu hỏi ôn tập"),
+      h("div",{class:"row",style:"gap:8px"},
+        P.canEdit?h("button",{class:"ghost",type:"button",onclick:()=>dtImport(D,gd,K.ky,docs)},"📥 Nhập câu hỏi"):null,
+        P.canEdit&&(wait.length||bad.length)?h("button",{class:"ghost",type:"button",onclick:()=>dtReview(D,qs)},`Duyệt câu hỏi (${wait.length+bad.length})`):null,
+        P.canEdit&&ok.length?h("button",{class:"ghost",type:"button",onclick:()=>dtReview(D,qs,true)},"Xem ngân hàng"):null,
+        h("button",{class:"btn",type:"button",disabled:!ok.length,onclick:()=>dtPractice(D,ok,K)},`▶ Ôn tập (${ok.length} câu)`))),
+    h("div",{class:"dt-qstats"},[[ok.length,"câu đã duyệt"],...(P.canEdit?[[wait.length,"câu chờ duyệt"],[bad.length,"câu bị báo sai"]]:[]),[ok.filter(q=>q.loai==="tinh_huong").length,"câu tình huống"],
+      ...(!P.canEdit?[[ok.filter(q=>D.ontap[q.id]&&D.ontap[q.id].cuoi_dung).length,"câu bạn đã làm đúng"]]:[])]
+      .map(([n,l])=>h("div",{},h("strong",{},String(n)),h("span",{},l)))),
+    P.canEdit&&!qs.length?h("p",{class:"small muted"},"Dùng Claude soạn câu hỏi từ tài liệu (bấm “📥 Nhập câu hỏi” để lấy câu lệnh mẫu), rồi nhập file Excel hoặc dán bảng vào đây. Câu hỏi nhập vào ở trạng thái Chờ duyệt."):null));
+  box.append(h("div",{class:"panel dt-exam"},h("div",{class:"panel-head"},h("h3",{},"📝 Bài kiểm tra "+(gd==="thu_viec"?"tuần":"tháng")),h("span",{class:"chip"},"Có ở đợt 2")),
+    h("p",{class:"small muted"},gd==="thu_viec"?"15–20 câu · 20 phút · đạt từ 70% · tối đa 2 lượt. Đề rút ngẫu nhiên: khoảng 70% kiến thức tuần này, còn lại từ các tuần trước.":"20–30 câu · 30 phút · đạt từ 75%. 60% kiến thức mới, 40% kiến thức nền nhắc lại.")));
+  return box;}
+
+/* ---------- thêm / sửa tài liệu ---------- */
+function dtDocEditor(D,gd,ky,d){
+  const isNew=!d;d=d||{ten:"",chu_de:"",ghi_chu:"",loai:"file",duong_dan:""};const v={...d};let file=null;
+  const back=h("div",{class:"cv-modal-back",onclick:e=>{if(e.target===back)back.remove();}});
+  const tt=h("input",{type:"text",value:v.ten,placeholder:"Ví dụ: Quy trình xử lý ticket",oninput:e=>{v.ten=e.target.value;}});
+  const cd=h("input",{type:"text",value:v.chu_de,placeholder:"Ví dụ: Ticket, SLA",oninput:e=>{v.chu_de=e.target.value;}});
+  const gc=h("textarea",{placeholder:"Ghi chú cho người học (không bắt buộc)",oninput:e=>{v.ghi_chu=e.target.value;}});gc.value=v.ghi_chu||"";
+  const fi=h("input",{type:"file",accept:".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.png,.jpg,.jpeg,.mp4,.webm,.txt",onchange:e=>{file=e.target.files[0]||null;
+    if(file&&file.size>50*1048576){toast("File lớn hơn 50 MB. Với video dài, hãy dán đường dẫn YouTube hoặc Drive.");e.target.value="";file=null;return;}
+    if(file&&!v.ten.trim()){v.ten=file.name.replace(/\.[^.]+$/,"");tt.value=v.ten;}}});
+  const li=h("input",{type:"url",value:v.loai==="link"?v.duong_dan:"",placeholder:"https://drive.google.com/…",oninput:e=>{v.link=e.target.value;}});
+  const fileBox=h("label",{class:"field wide"},isNew?"Chọn file (tối đa 50 MB)":"Thay file mới (không bắt buộc)",fi);const linkBox=h("label",{class:"field wide"},"Đường dẫn",li);
+  const sync=()=>{fileBox.hidden=v.loai!=="file";linkBox.hidden=v.loai!=="link";};
+  const kind=seg([["file","📎 Tải file lên"],["link","🔗 Dán đường dẫn"]],v.loai,x=>{v.loai=x;kind.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===x)));sync();},"Loại tài liệu");
+  kind.querySelectorAll("button").forEach((b,i)=>{b.dataset.v=i?"link":"file";});
+  const save=h("button",{class:"btn",type:"button",onclick:async()=>{
+    if(!v.ten.trim()){toast("Nhập tên tài liệu.");return;}
+    const p={ten:v.ten.trim(),chu_de:v.chu_de||"",ghi_chu:v.ghi_chu||"",loai:v.loai};
+    if(isNew){p.bp=D.bp;p.giai_doan=gd;p.ky=ky;p.new_id=crypto.randomUUID();}else p.id=d.id;
+    if(v.loai==="link"){const u=(v.link??(d.loai==="link"?d.duong_dan:"")).trim();if(!/^https?:\/\//.test(u)){toast("Dán đường dẫn bắt đầu bằng https://");return;}
+      Object.assign(p,{duong_dan:u,ten_file:"",kich_thuoc:null,mime:""});}
+    else if(file){const id=p.new_id||d.id;const path=`${D.bp}/${id}/${Date.now().toString(36)}-${slug(file.name)}`;
+      save.disabled=true;save.textContent="Đang tải file lên…";
+      try{await stUpload(path,file);}catch(e){save.disabled=false;save.textContent="Lưu";toast(errMsg(e));return;}
+      Object.assign(p,{duong_dan:path,ten_file:file.name,kich_thuoc:file.size,mime:file.type||""});}
+    else if(isNew||d.loai!=="file"){toast("Chọn file để tải lên.");return;}
+    save.disabled=true;save.textContent="Đang lưu…";
+    try{await sbRpc("dt_save_doc",{p});if(!isNew&&file&&d.loai==="file"&&d.duong_dan)stRemove(d.duong_dan).catch(()=>{});
+      back.remove();toast(isNew?"Đã thêm tài liệu (trạng thái Nháp, chờ Trưởng bộ phận duyệt).":"Đã lưu tài liệu.");dtReload();}
+    catch(e){save.disabled=false;save.textContent="Lưu";toast(errMsg(e));}}},"Lưu");
+  back.append(h("div",{class:"cv-modal",role:"dialog","aria-modal":"true","aria-label":"Tài liệu",style:"max-width:620px"},
+    h("div",{class:"cvm-head"},h("h3",{},isNew?"＋ Thêm tài liệu":"Sửa tài liệu"),h("button",{class:"g-x",type:"button","aria-label":"Đóng",onclick:()=>back.remove()},"×")),
+    h("div",{class:"cvm-body"},h("div",{class:"cvm-grid"},h("label",{class:"field wide"},"Tên tài liệu *",tt),h("label",{class:"field"},"Chủ đề",cd),
+      h("div",{class:"field wide"},kind),fileBox,linkBox,h("label",{class:"field wide"},"Ghi chú",gc))),
+    h("div",{class:"cvm-foot"},h("span",{class:"spacer"}),h("button",{class:"ghost",type:"button",onclick:()=>back.remove()},"Hủy"),save)));
+  document.body.append(back);sync();setTimeout(()=>tt.focus(),30);}
+
+/* ---------- nhập câu hỏi: file Excel hoặc dán bảng ---------- */
+const DT_COLS=["Loại (Trắc nghiệm/Tình huống)","Câu hỏi","Đáp án A","Đáp án B","Đáp án C","Đáp án D","Đáp án đúng (A-D)","Giải thích","Nguồn (mục trong tài liệu)","Độ khó (Dễ/Vừa/Khó)","Chủ đề"];
+function dtPrompt(n){return `Bạn là người phụ trách đào tạo nhân viên Hỗ trợ khách hàng. Dựa DUY NHẤT vào tài liệu đính kèm, hãy soạn ${n} câu hỏi ôn tập bằng tiếng Việt.
+
+Yêu cầu:
+- Mỗi câu có đúng 4 đáp án A, B, C, D và chỉ 1 đáp án đúng; các đáp án sai phải hợp lý, dễ nhầm.
+- Khoảng 30% là câu tình huống (khách hàng gặp vấn đề, nhân viên xử lý thế nào); còn lại là trắc nghiệm kiến thức.
+- Trộn độ khó: khoảng 30% Dễ, 50% Vừa, 20% Khó.
+- Cột "Nguồn" ghi rõ mục hoặc trang trong tài liệu mà câu hỏi dựa vào.
+- Cột "Giải thích" nói ngắn gọn vì sao đáp án đúng.
+- Không bịa thông tin không có trong tài liệu.
+
+Trả về một bảng (hoặc file Excel) gồm đúng 11 cột theo thứ tự:
+${DT_COLS.join(" | ")}
+
+Cột "Đáp án đúng" chỉ ghi một chữ cái A, B, C hoặc D.`;}
+function dtTemplate(){if(!window.XLSX){toast("Không tải được thư viện Excel.");return;}
+  const ws=XLSX.utils.aoa_to_sheet([DT_COLS,["Trắc nghiệm","Hóa đơn điện tử có mã của cơ quan thuế được cấp khi nào?","Trước khi gửi cho người mua","Sau khi người mua nhận","Cuối tháng","Khi kê khai thuế","A","Theo quy định, hóa đơn có mã phải được cơ quan thuế cấp mã trước khi gửi người mua.","Mục 2.1, trang 5","Vừa","Hóa đơn có mã"]]);
+  ws["!cols"]=[{wch:16},{wch:50},{wch:26},{wch:26},{wch:26},{wch:26},{wch:10},{wch:40},{wch:22},{wch:10},{wch:18}];
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Cau hoi");
+  saveFile("Mau_cau_hoi_dao_tao.xlsx",XLSX.write(wb,{bookType:"xlsx",type:"array"}),"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");}
+function dtParseRows(rows){
+  rows=rows.filter(r=>r&&r.some(c=>String(c??"").trim()));if(!rows.length)return [];
+  const isHead=r=>r.some(c=>/câu hỏi/i.test(String(c)))&&r.some(c=>/đáp án/i.test(String(c)));
+  if(isHead(rows[0]))rows=rows.slice(1);
+  return rows.map((r,i)=>{const c=k=>String(r[k]??"").trim();
+    const opts=[c(2),c(3),c(4),c(5)].filter(Boolean);const L=c(6).toUpperCase().replace(/[^A-D]/g,"");const idx=L?"ABCD".indexOf(L[0]):-1;
+    const kho=/dễ|de|^1$/i.test(c(9))?1:/khó|kho|^3$/i.test(c(9))?3:2;
+    const q={loai:/tình huống|tinh huong/i.test(c(0))?"tinh_huong":"trac_nghiem",noi_dung:c(1),lua_chon:[c(2),c(3),c(4),c(5)].slice(0,Math.max(2,[c(2),c(3),c(4),c(5)].map(Boolean).lastIndexOf(true)+1)),
+      dap_an:idx,giai_thich:c(7),nguon:c(8),do_kho:kho,chu_de:c(10)};
+    q.loi=!q.noi_dung?"Thiếu câu hỏi":opts.length<2?"Cần ít nhất 2 đáp án":idx<0?"Chưa ghi đáp án đúng (A-D)":!q.lua_chon[idx]?"Đáp án đúng trỏ vào ô trống":"";
+    q.dong=i+1;return q;});}
+function dtImport(D,gd,ky,docs){
+  let rows=[];const back=h("div",{class:"cv-modal-back",onclick:e=>{if(e.target===back)back.remove();}});
+  const tl=h("select",{},h("option",{value:""},"(không gắn tài liệu)"),docs.map(d=>h("option",{value:d.id},d.ten)));if(docs.length===1)tl.value=docs[0].id;
+  const preview=h("div",{});const n=h("input",{type:"number",min:"5",max:"60",value:"20",style:"width:80px"});
+  const show=()=>{const okR=rows.filter(r=>!r.loi);
+    preview.replaceChildren(!rows.length?h("p",{class:"small muted"},"Chưa có câu hỏi nào được đọc."):h("div",{},
+      h("p",{},h("strong",{},`${okR.length} câu hợp lệ`),rows.length>okR.length?h("span",{class:"pc bad"},` · ${rows.length-okR.length} dòng lỗi (sẽ bỏ qua)`):null),
+      h("div",{class:"scroll dt-prev"},h("table",{class:"grid"},h("thead",{},h("tr",{},["#","Loại","Câu hỏi","Đáp án đúng","Độ khó","Kiểm tra"].map((x,i)=>h("th",{class:i===2?"l":""},x)))),
+        h("tbody",{},rows.slice(0,200).map(r=>h("tr",{},h("td",{},String(r.dong)),h("td",{},r.loai==="tinh_huong"?"Tình huống":"Trắc nghiệm"),h("td",{class:"l"},r.noi_dung.slice(0,120)),
+          h("td",{},r.dap_an>=0?"ABCD"[r.dap_an]+". "+String(r.lua_chon[r.dap_an]||"").slice(0,40):"—"),h("td",{},DT_KHO[r.do_kho]),h("td",{},r.loi?h("span",{class:"pc bad"},r.loi):h("span",{class:"pc ok"},"✓")))))))));
+    imp.disabled=!okR.length;imp.textContent=`Nhập ${okR.length} câu vào Chờ duyệt`;};
+  const fi=h("input",{type:"file",accept:".xlsx,.xls,.csv",onchange:async e=>{const f=e.target.files[0];if(!f)return;
+    try{const wb=XLSX.read(await f.arrayBuffer(),{type:"array"});const ws=wb.Sheets[wb.SheetNames[0]];rows=dtParseRows(XLSX.utils.sheet_to_json(ws,{header:1,defval:""}));show();}
+    catch(err){toast("Không đọc được file: "+err.message);}}});
+  const ta=h("textarea",{placeholder:"Dán bảng câu hỏi (sao chép từ Claude hoặc Excel, gồm 11 cột như mẫu)…",style:"min-height:110px",oninput:e=>{
+    rows=dtParseRows(e.target.value.split(/\r?\n/).map(l=>l.split("\t")));show();}});
+  const imp=h("button",{class:"btn",type:"button",disabled:true,onclick:async()=>{const okR=rows.filter(r=>!r.loi).map(({loi,dong,...r})=>r);
+    imp.disabled=true;imp.textContent="Đang nhập…";
+    try{let c=0;for(let i=0;i<okR.length;i+=100)c+=await sbRpc("dt_import_q",{p_bp:D.bp,p_gd:gd,p_ky:ky,p_tai_lieu:tl.value||null,p_rows:okR.slice(i,i+100)});
+      back.remove();toast(`Đã nhập ${c} câu vào Chờ duyệt.`);dtReload();}catch(e){imp.disabled=false;show();toast(errMsg(e));}}},"Nhập");
+  back.append(h("div",{class:"cv-modal",role:"dialog","aria-modal":"true","aria-label":"Nhập câu hỏi",style:"max-width:820px"},
+    h("div",{class:"cvm-head"},h("h3",{},"📥 Nhập câu hỏi"),h("button",{class:"g-x",type:"button","aria-label":"Đóng",onclick:()=>back.remove()},"×")),
+    h("div",{class:"cvm-body"},
+      h("div",{class:"dt-steps"},
+        h("div",{},h("strong",{},"Bước 1. Soạn câu hỏi bằng Claude"),h("p",{class:"small muted"},"Mở Claude, tải tài liệu lên, dán câu lệnh mẫu dưới đây."),
+          h("div",{class:"row"},h("label",{class:"field"},"Số câu",n),h("button",{class:"ghost",type:"button",onclick:()=>{navigator.clipboard&&navigator.clipboard.writeText(dtPrompt(+n.value||20)).then(()=>toast("Đã chép câu lệnh mẫu. Dán vào Claude cùng tài liệu."));}},"📋 Chép câu lệnh mẫu"),
+            h("button",{class:"ghost",type:"button",onclick:dtTemplate},"⬇ Tải file Excel mẫu"))),
+        h("div",{},h("strong",{},"Bước 2. Đưa câu hỏi vào web"),h("p",{class:"small muted"},"Chọn file Excel Claude tạo ra, hoặc sao chép bảng trong khung chat rồi dán vào ô bên dưới."),
+          h("div",{class:"cvm-grid"},h("label",{class:"field"},"Gắn với tài liệu (ghi nguồn)",tl),h("label",{class:"field"},"File Excel",fi),h("label",{class:"field wide"},"Hoặc dán bảng",ta)))),
+      preview),
+    h("div",{class:"cvm-foot"},h("span",{class:"small muted"},"Câu hỏi nhập vào ở trạng thái Chờ duyệt, nhân viên chưa thấy cho tới khi được duyệt."),h("span",{class:"spacer"}),
+      h("button",{class:"ghost",type:"button",onclick:()=>back.remove()},"Đóng"),imp)));
+  document.body.append(back);show();}
+
+/* ---------- duyệt / xem ngân hàng câu hỏi ---------- */
+function dtReview(D,qs,all){
+  let list=all?qs.filter(q=>q.trang_thai==="da_duyet"):qs.filter(q=>q.trang_thai==="cho_duyet"||(q.bao_sai>0&&q.trang_thai!=="loai"));
+  const sel=new Set();const back=h("div",{class:"cv-modal-back",onclick:e=>{if(e.target===back)close();}});let changed=false;
+  const close=()=>{back.remove();if(changed)dtReload();};
+  const body=h("div",{class:"cvm-body dt-rev"});
+  const doc=id=>(D.tailieu.find(d=>d.id===id)||{}).ten;
+  const act=async(st,ids)=>{if(!ids.length){toast("Chọn câu hỏi trước.");return;}
+    try{S.busy=true;const n=st==="xoa"?await sbRpc("dt_delete_q",{p_ids:ids}):await sbRpc("dt_review_q",{p_ids:ids,p_trang_thai:st});changed=true;
+      toast(`${st==="da_duyet"?"Đã duyệt":st==="loai"?"Đã loại":st==="xoa"?"Đã xóa":"Đã chuyển về chờ duyệt"} ${n} câu.`);
+      list=list.filter(q=>!ids.includes(q.id));ids.forEach(i=>sel.delete(i));draw();}catch(e){toast(errMsg(e));}finally{S.busy=false;}};
+  const draw=()=>{body.replaceChildren(!list.length?h("div",{class:"empty"},h("p",{class:"muted"},all?"Chưa có câu nào trong ngân hàng.":"Đã xử lý hết câu chờ duyệt. 🎉")):null,
+    ...list.map((q,i)=>{const cb=h("input",{type:"checkbox",checked:sel.has(q.id),onchange:e=>{e.target.checked?sel.add(q.id):sel.delete(q.id);}});
+      return h("div",{class:"dt-q"+(q.bao_sai>0?" reported":"")},h("div",{class:"dq-top"},all?null:cb,h("strong",{},`${i+1}. `,q.loai==="tinh_huong"?h("span",{class:"tag"},"Tình huống"):null," ",q.noi_dung),
+          h("span",{class:"small muted"},DT_KHO[q.do_kho])),
+        h("ol",{class:"dq-opts",type:"A"},q.lua_chon.map((o,k)=>h("li",{class:k===q.dap_an?"right":""},o,k===q.dap_an?" ✓":""))),
+        q.giai_thich?h("p",{class:"small"},"💡 ",q.giai_thich):null,
+        h("p",{class:"small muted"},[q.nguon?"Nguồn: "+q.nguon:"",doc(q.tai_lieu_id)?"Tài liệu: "+doc(q.tai_lieu_id):"",q.chu_de].filter(Boolean).join(" · "),
+          q.bao_sai>0?h("span",{class:"pc bad"},` · ⚠ ${q.bao_sai} lượt báo sai`):null),
+        h("div",{class:"row",style:"gap:6px"},
+          q.trang_thai!=="da_duyet"||q.bao_sai>0?h("button",{class:"ghost sm",type:"button",onclick:()=>act("da_duyet",[q.id])},"✓ Duyệt"):null,
+          h("button",{class:"ghost sm",type:"button",onclick:()=>dtQEdit(q,()=>{changed=true;draw();})},"Sửa"),
+          all?h("button",{class:"ghost sm",type:"button",onclick:()=>act("cho_duyet",[q.id])},"Đưa về chờ duyệt"):h("button",{class:"ghost sm",type:"button",onclick:()=>act("loai",[q.id])},"Loại"),
+          h("button",{class:"ghost sm danger",type:"button",onclick:()=>{if(confirm("Xóa hẳn câu hỏi này?"))act("xoa",[q.id]);}},"Xóa")));}));};
+  back.append(h("div",{class:"cv-modal",role:"dialog","aria-modal":"true","aria-label":"Duyệt câu hỏi",style:"max-width:860px"},
+    h("div",{class:"cvm-head"},h("h3",{},all?"Ngân hàng câu hỏi đã duyệt":"Duyệt câu hỏi"),h("button",{class:"g-x",type:"button","aria-label":"Đóng",onclick:close},"×")),body,
+    all?null:h("div",{class:"cvm-foot"},h("button",{class:"ghost",type:"button",onclick:()=>{list.forEach(q=>sel.add(q.id));draw();}},"Chọn tất cả"),h("span",{class:"spacer"}),
+      h("button",{class:"ghost",type:"button",onclick:()=>act("loai",[...sel])},"Loại các câu đã chọn"),h("button",{class:"btn",type:"button",onclick:()=>act("da_duyet",[...sel])},"✓ Duyệt các câu đã chọn"))));
+  document.body.append(back);draw();}
+function dtQEdit(q,done){
+  const v={...q,lua_chon:[...q.lua_chon]};while(v.lua_chon.length<4)v.lua_chon.push("");
+  const back=h("div",{class:"cv-modal-back",style:"z-index:80"});
+  const inp=(k,ph)=>{const e=h("input",{type:"text",value:v[k]||"",placeholder:ph||"",oninput:x=>{v[k]=x.target.value;}});return e;};
+  const nd=h("textarea",{oninput:e=>{v.noi_dung=e.target.value;}});nd.value=v.noi_dung;
+  const opts=v.lua_chon.map((o,i)=>h("label",{class:"field"},"Đáp án "+"ABCD"[i],h("input",{type:"text",value:o,oninput:e=>{v.lua_chon[i]=e.target.value;}})));
+  const da=h("select",{onchange:e=>{v.dap_an=+e.target.value;}},[0,1,2,3].map(i=>h("option",{value:String(i)},"ABCD"[i])));da.value=String(v.dap_an);
+  const kho=h("select",{onchange:e=>{v.do_kho=+e.target.value;}},[1,2,3].map(i=>h("option",{value:String(i)},DT_KHO[i])));kho.value=String(v.do_kho);
+  const lo=h("select",{onchange:e=>{v.loai=e.target.value;}},h("option",{value:"trac_nghiem"},"Trắc nghiệm"),h("option",{value:"tinh_huong"},"Tình huống"));lo.value=v.loai;
+  back.append(h("div",{class:"cv-modal",role:"dialog","aria-modal":"true","aria-label":"Sửa câu hỏi",style:"max-width:680px"},
+    h("div",{class:"cvm-head"},h("h3",{},"Sửa câu hỏi"),h("button",{class:"g-x",type:"button","aria-label":"Đóng",onclick:()=>back.remove()},"×")),
+    h("div",{class:"cvm-body"},h("div",{class:"cvm-grid"},h("label",{class:"field wide"},"Câu hỏi",nd),...opts,h("label",{class:"field"},"Đáp án đúng",da),h("label",{class:"field"},"Loại",lo),
+      h("label",{class:"field"},"Độ khó",kho),h("label",{class:"field"},"Chủ đề",inp("chu_de")),h("label",{class:"field wide"},"Giải thích",inp("giai_thich")),h("label",{class:"field wide"},"Nguồn",inp("nguon")))),
+    h("div",{class:"cvm-foot"},h("span",{class:"spacer"}),h("button",{class:"ghost",type:"button",onclick:()=>back.remove()},"Hủy"),h("button",{class:"btn",type:"button",onclick:async()=>{
+      const lc=v.lua_chon.map(s=>s.trim());let last=lc.length;while(last>2&&!lc[last-1])last--;const p={...v,lua_chon:lc.slice(0,last)};
+      try{const r=await sbRpc("dt_save_q",{p});Object.assign(q,r);back.remove();toast("Đã lưu câu hỏi.");done&&done();}catch(e){toast(errMsg(e));}}},"Lưu"))));
+  document.body.append(back);}
+
+/* ---------- ôn tập ---------- */
+function dtPractice(D,qs,K){
+  const st=D.ontap||{};const rnd=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+  const g1=rnd(qs.filter(q=>st[q.id]&&st[q.id].cuoi_dung===false)),g2=rnd(qs.filter(q=>!st[q.id])),g3=rnd(qs.filter(q=>st[q.id]&&st[q.id].cuoi_dung));
+  const queue=[...g1,...g2,...g3];let i=0,right=0;const log=[];let answered=false;
+  const back=h("div",{class:"cv-modal-back"});const body=h("div",{class:"cvm-body"});
+  const finish=async()=>{if(log.length){try{await sbRpc("dt_practice_log",{p_rows:log});}catch(e){}}back.remove();dtReload();};
+  const draw=()=>{answered=false;
+    if(i>=queue.length){body.replaceChildren(h("div",{class:"empty"},h("div",{class:"big-emoji"},right/queue.length>=.8?"🎉":right/queue.length>=.5?"👍":"💪"),
+      h("h2",{},`Bạn trả lời đúng ${right}/${queue.length} câu (${Math.round(right/queue.length*100)}%)`),
+      h("p",{class:"muted"},"Lần ôn sau, các câu bạn làm sai sẽ được hỏi lại trước."),h("button",{class:"btn",type:"button",onclick:finish},"Xong")));return;}
+    const q=queue[i];const order=rnd(q.lua_chon.map((o,k)=>k));
+    const fb=h("div",{});
+    const btns=order.map(k=>h("button",{type:"button",class:"dt-opt",onclick:()=>{if(answered)return;answered=true;const ok=k===q.dap_an;if(ok)right++;log.push({q:q.id,dung:ok});
+      btns.forEach((b,j)=>{const kk=order[j];b.classList.add(kk===q.dap_an?"right":kk===k?"wrong":"dim");b.disabled=true;});
+      fb.replaceChildren(h("div",{class:"dt-fb "+(ok?"ok":"bad")},h("strong",{},ok?"✅ Chính xác!":"❌ Chưa đúng. Đáp án đúng: "+q.lua_chon[q.dap_an]),
+          q.giai_thich?h("p",{},"💡 "+q.giai_thich):null,q.nguon?h("p",{class:"small muted"},"Nguồn: "+q.nguon):null),
+        h("div",{class:"row",style:"margin-top:10px"},h("button",{class:"linkish small",type:"button",onclick:async()=>{const ly=prompt("Câu hỏi này sai ở đâu? (ví dụ: đáp án chưa đúng, nội dung đã cũ)");
+            if(ly===null)return;try{await sbRpc("dt_report_q",{p_id:q.id,p_ly_do:ly});toast("Cảm ơn bạn! Người phụ trách sẽ kiểm tra câu này.");}catch(e){toast(errMsg(e));}}},"⚠ Báo câu hỏi sai"),
+          h("span",{class:"spacer"}),h("button",{class:"btn",type:"button",onclick:()=>{i++;draw();}},i+1<queue.length?"Câu tiếp ›":"Xem kết quả")));}},
+      h("span",{class:"do-l"},"ABCD"[order.indexOf(k)]),q.lua_chon[k]));
+    body.replaceChildren(h("div",{class:"dt-prog"},h("span",{style:`width:${i/queue.length*100}%`})),
+      h("p",{class:"small muted"},`Câu ${i+1}/${queue.length}`,q.loai==="tinh_huong"?" · Tình huống":"",st[q.id]&&st[q.id].cuoi_dung===false?" · Lần trước bạn làm sai câu này":""),
+      h("h3",{class:"dt-qtext"},q.noi_dung),h("div",{class:"dt-opts"},btns),fb);};
+  back.append(h("div",{class:"cv-modal",role:"dialog","aria-modal":"true","aria-label":"Ôn tập",style:"max-width:720px"},
+    h("div",{class:"cvm-head"},h("div",{},h("div",{class:"small muted"},"Ôn tập"),h("h3",{},K.ky.startsWith("T")?`Tuần ${K.ky.slice(1)} · ${K.ten}`:K.ten)),
+      h("button",{class:"g-x",type:"button","aria-label":"Đóng",onclick:()=>{if(log.length&&i<queue.length&&!confirm("Dừng ôn tập? Kết quả các câu đã làm vẫn được lưu."))return;finish();}},"×")),body));
+  document.body.append(back);draw();}
+
+/* ---------- thiết lập: bộ phận, lộ trình, người phụ trách ---------- */
+function dtSettings(D){
+  const out=h("div",{class:"stack"});const adm=isAdmin();
+  if(adm){if(!S.dtBpsDraft)S.dtBpsDraft=JSON.parse(JSON.stringify(D.bophan||[]));const bps=S.dtBpsDraft;
+    const used=pb=>bps.find(b=>(b.pbs||[]).includes(pb));
+    out.append(h("div",{class:"panel"},h("div",{class:"panel-head"},h("h3",{},"🏢 Bộ phận đào tạo và phòng ban"),h("span",{class:"small muted"},"Nhân viên thuộc phòng nào thì học theo bộ phận đó")),
+      h("div",{class:"dt-set-bps"},bps.map(b=>h("div",{class:"dt-set-bp",style:`--bpc:${b.mau}`},
+        h("div",{class:"row",style:"gap:8px"},h("input",{type:"text",value:b.ten,style:"font-weight:700;max-width:160px",oninput:e=>{b.ten=e.target.value;}}),
+          h("input",{type:"text",value:b.mo_ta||"",placeholder:"Mô tả",oninput:e=>{b.mo_ta=e.target.value;}})),
+        h("div",{class:"dt-pbs"},S.pb.map(p=>{const o=used(p.id);return h("label",{class:"bell-chk"},h("input",{type:"checkbox",checked:(b.pbs||[]).includes(p.id),onchange:e=>{
+            bps.forEach(x=>{x.pbs=(x.pbs||[]).filter(y=>y!==p.id);});if(e.target.checked)b.pbs.push(p.id);render();}}),p.ten,o&&o!==b?h("span",{class:"small muted"}," (đang ở "+o.ten+")"):null);}))))),
+      h("div",{class:"row",style:"margin-top:12px"},h("span",{class:"spacer"}),h("button",{class:"btn",type:"button",onclick:async()=>{
+        try{await sbRpc("dt_set_bophan",{p:bps});toast("Đã lưu bộ phận.");dtReload();}catch(e){toast(errMsg(e));}}},"Lưu bộ phận"))));
+  }
+  // lộ trình 8 tuần của bộ phận đang chọn
+  const LT=JSON.parse(JSON.stringify((D.lotrinh||{})[D.bp]||(D.lotrinh||{})._mau||[]));
+  for(let t=1;t<=8;t++)if(!LT.find(x=>+x.tuan===t))LT.push({tuan:t,ten:"",mo_ta:""});LT.sort((a,b)=>a.tuan-b.tuan);
+  const bpName=(D.bophan.find(b=>b.id===D.bp)||{}).ten||D.bp;
+  out.append(h("div",{class:"panel"},h("div",{class:"panel-head"},h("h3",{},`🗓️ Lộ trình 8 tuần thử việc · ${bpName}`),h("span",{class:"small muted"},(D.lotrinh||{})[D.bp]?"Đã tùy chỉnh":"Đang dùng lộ trình mẫu")),
+    h("div",{class:"scroll"},h("table",{class:"grid dt-lt"},h("thead",{},h("tr",{},h("th",{},"Tuần"),h("th",{class:"l"},"Chủ đề"),h("th",{class:"l"},"Tài liệu / hoạt động chính"))),
+      h("tbody",{},LT.map(t=>h("tr",{},h("td",{},h("strong",{},"T"+t.tuan)),h("td",{class:"l"},h("input",{type:"text",value:t.ten,oninput:e=>{t.ten=e.target.value;}})),
+        h("td",{class:"l"},h("input",{type:"text",value:t.mo_ta||"",oninput:e=>{t.mo_ta=e.target.value;}}))))))),
+    h("div",{class:"row",style:"margin-top:12px"},h("span",{class:"spacer"}),h("button",{class:"btn",type:"button",onclick:async()=>{
+      try{await sbRpc("dt_set_lotrinh",{p_bp:D.bp,p:LT});toast("Đã lưu lộ trình.");dtReload();}catch(e){toast(errMsg(e));}}},"Lưu lộ trình"))));
+  // người phụ trách đào tạo
+  if(adm){if(!S.members&&!S.membersLoading){S.membersLoading=true;sbRpc("kpi_list_members",{}).then(l=>{S.members=(l||[]).map(m=>({...m,_d:{vai_tro:m.vai_tro,ho_ten:m.ho_ten||"",ma_nv:m.ma_nv||"",pb_id:m.pb_id||""}}));}).catch(()=>{S.members=[];}).finally(()=>{S.membersLoading=false;render();});}
+    const cur=(D.phu_trach||[]).filter(x=>x.bp===D.bp);
+    const pick=h("select",{},h("option",{value:""},"(chọn tài khoản)"),(S.members||[]).filter(m=>["nhan_vien","quan_ly","admin"].includes(m.vai_tro)&&!cur.some(c=>c.user_id===m.id)).map(m=>h("option",{value:m.id},`${m.ho_ten||m.email} (${m.email})`)));
+    out.append(h("div",{class:"panel"},h("div",{class:"panel-head"},h("h3",{},`🧑‍🏫 Người phụ trách đào tạo · ${bpName}`),h("span",{class:"small muted"},"Thêm, sửa tài liệu; nhập và duyệt câu hỏi")),
+      cur.length?h("div",{class:"row",style:"gap:8px;flex-wrap:wrap"},cur.map(c=>h("span",{class:"chip info"},c.ten," ",h("button",{class:"linkish",type:"button","aria-label":"Bỏ "+c.ten,onclick:async()=>{
+        try{await sbRpc("dt_set_phutrach",{p_user:c.user_id,p_bp:D.bp,p_on:false});toast("Đã bỏ người phụ trách.");dtReload();}catch(e){toast(errMsg(e));}}},"×")))):h("p",{class:"small muted"},"Chưa có ai."),
+      h("div",{class:"row",style:"margin-top:10px"},pick,h("button",{class:"ghost",type:"button",onclick:async()=>{if(!pick.value){toast("Chọn tài khoản.");return;}
+        try{await sbRpc("dt_set_phutrach",{p_user:pick.value,p_bp:D.bp,p_on:true});toast("Đã thêm người phụ trách.");dtReload();}catch(e){toast(errMsg(e));}}},"＋ Thêm"))));}
+  return out;}
 
 /* ---------- lời chào theo buổi ---------- */
 function greetInfo(d){d=d||new Date();const m=d.getHours()*60+d.getMinutes(),wd=d.getDay(),dd=d.getDate(),mm=d.getMonth()+1;
