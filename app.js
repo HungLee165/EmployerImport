@@ -326,6 +326,11 @@ function errMsg(e){
   {const mm=raw.match(/thang_da_chot:(\d{4})-(\d{2})/);if(mm)return `Tháng ${+mm[2]}/${mm[1]} đã chốt sổ, không sửa được. Cần sửa thì nhờ Admin mở lại tháng.`;}
   if(/phong_da_xac_nhan/.test(raw))return "Phòng bạn đã xác nhận số liệu tháng này. Cần sửa thì nhờ Quản lý hủy xác nhận.";
   if(/can_ly_do/.test(raw))return "Cần ghi lý do khi mở lại tháng đã chốt.";
+  {const M={ky_thi_chua_mo:"Kỳ thi chưa tới giờ mở.",ky_thi_da_dong:"Kỳ thi đã hết hạn.",het_luot_thi:"Bạn đã dùng hết lượt thi.",ky_thi_du_nguoi:"Kỳ thi đã đủ số người tham gia.",
+    chua_du_cau_hoi:"Chưa có đủ câu hỏi đã duyệt cho đề này.",khong_duoc_lam_bai:"Bạn không thuộc đối tượng của kỳ thi này.",chuong_chua_mo:"Có chương chưa mở cho bạn.",
+    chua_chon_chuong:"Chọn ít nhất 1 chương.",thieu_ten_ky_thi:"Nhập tên kỳ thi.",ky_thi_chua_co_cau:"Kỳ thi cần ít nhất 1 câu.",diem_vuot_toi_da:"Điểm chấm vượt quá điểm tối đa của câu.",
+    chua_cham_du_cau:"Chấm đủ điểm cho tất cả câu tự luận.",bai_chua_nop:"Bài chưa nộp.",ky_thi_da_co_bai_lam:"Kỳ thi đã có người làm, chỉ Trưởng bộ phận hoặc Admin được xóa."};
+   for(const [k,m] of Object.entries(M))if(raw.includes(k))return m;}
   if(/khong_co_quyen_dao_tao/.test(raw))return "Bạn không phụ trách đào tạo của bộ phận này.";
   if(/chi_truong_bo_phan_duyet/.test(raw))return "Chỉ Trưởng bộ phận hoặc Admin mới duyệt, cho hết hiệu lực hoặc xóa tài liệu đã duyệt.";
   if(/thieu_ten_tai_lieu/.test(raw))return "Nhập tên tài liệu.";
@@ -1849,8 +1854,16 @@ const HELP=[
   ["h","Soạn câu hỏi bằng Claude"],
   ["steps",["Ở một tuần hoặc tháng, bấm **📥 Nhập câu hỏi**, rồi **📋 Chép câu lệnh mẫu**.","Mở Claude, tải tài liệu lên, dán câu lệnh mẫu. Claude trả về bảng hoặc file Excel 11 cột.",
     "Quay lại web: chọn file Excel, hoặc sao chép bảng trong khung chat rồi dán vào ô **Hoặc dán bảng**. Kiểm tra bản xem trước rồi bấm **Nhập**.","Câu hỏi vào **Chờ duyệt**. Bấm **Duyệt câu hỏi** để xem đáp án, giải thích, sửa hoặc loại từng câu."]],
-  ["h","Ôn tập"],
-  ["p","Bấm **▶ Ôn tập**: chọn đáp án là biết ngay đúng sai, kèm giải thích và nguồn. Lần sau, câu bạn làm sai được hỏi lại trước. Thấy câu hỏi sai, bấm **⚠ Báo câu hỏi sai**."],
+  ["h","Kỳ thi"],
+  ["ul",["Tab **🏠 Kỳ thi**: lọc theo Đang mở, Đang làm / chờ chấm, Đã thi xong, Sắp diễn ra, Đã kết thúc. Bấm **Chi tiết** để xem luật thi rồi **Bắt đầu làm bài**.",
+    "Đề rút ngẫu nhiên cho từng lượt, đáp án được xáo trộn. Bài tự lưu; hết giờ tự nộp; rời trang thi được ghi nhận.",
+    "Bài kiểm tra tuần tự mở đúng tuần thử việc của bạn (tính theo Ngày thử việc). Điểm biết ngay sau khi nộp; đáp án hiện sau khi hết hạn.",
+    "Bài có **tự luận** chuyển sang **Chờ chấm**; người phụ trách chấm tay rồi bạn xem điểm ở tab **⭐ Kết quả của tôi**."]],
+  ["h","Ôn tập của tôi"],
+  ["p","Tab **🧪 Ôn tập**: chọn các chương muốn luyện, đặt số câu, thời gian, mức khó rồi bấm **✨ Tạo kỳ ôn tập**. Đáp án hiện ngay sau khi nộp; chỉ mình bạn thấy. Có **Xem lại**, **Làm lại**, **Xóa**."],
+  ["h","Người phụ trách: tạo kỳ thi và chấm bài"],
+  ["steps",["Tab **🛠 Quản lý kỳ thi** → **＋ Tạo kỳ thi**: chọn chương, số câu trắc nghiệm và tự luận, thời gian, điểm đạt, số lượt, hạn, đối tượng.","Hoặc bấm **⚡ Tạo 8 bài kiểm tra tuần tự động** theo lộ trình (15 câu, 20 phút, đạt 70%, 2 lượt; tuần 8 là bài tổng hợp 40 câu).",
+    "Bài chờ chấm hiện ở cột **Chờ chấm**: mở **Chi tiết** → **✍️ Chấm**, nhập điểm từng câu tự luận và nhận xét."]],
   ["tip","Tài liệu chuyển **Hết hiệu lực** thì các câu hỏi lấy từ tài liệu đó tự về Chờ duyệt để rà soát. File tải lên tối đa 50 MB; video dài nên dán đường dẫn YouTube hoặc Drive."]]},
  {id:"phanquyen",ic:"🛡️",t:"Phân quyền",r:ALL,b:[
   ["p","Có 3 vai trò. Quyền được kiểm tra ngay trên máy chủ, nên không ai sửa được dữ liệu ngoài phạm vi của mình."],
@@ -2407,7 +2420,7 @@ function pendingPanel(){
    🎓 ĐÀO TẠO (đợt 1): thư viện tài liệu, ngân hàng câu hỏi, ôn tập
    ===================================================================== */
 const DT_TT={nhap:["Nháp","warn"],da_duyet:["Đã duyệt","ok"],het_hieu_luc:["Hết hiệu lực",""]};
-const DT_KHO={1:"Dễ",2:"Vừa",3:"Khó"};
+const DT_KHO={1:"Dễ",2:"Vừa",3:"Khó",4:"Rất khó"};
 const fmtBytes=n=>n==null?"":n<1024*1024?Math.max(1,Math.round(n/1024))+" KB":(n/1048576).toFixed(1)+" MB";
 function dtLoad(bp){S.dt=S.dt||{};if(S.dt.loading)return;S.dt.loading=true;
   sbRpc("dt_load",{p_bp:bp||S.dtBp||null}).then(d=>{S.dt={data:d};S.dtBp=d.bp;})
@@ -2425,24 +2438,14 @@ async function stOpen(path){const j=await stCall("POST","object/sign/dao-tao/"+s
 const stRemove=path=>stCall("DELETE","object/dao-tao",JSON.stringify({prefixes:[path]}),{"Content-Type":"application/json"});
 const slug=s=>String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").replace(/Đ/g,"D").replace(/[^A-Za-z0-9._-]+/g,"-").replace(/-+/g,"-").slice(-80)||"tai-lieu";
 
-function viewDaoTao(){
+function dtLibView(D){
   const out=h("div",{class:"stack"});
-  if(!S.dt||(!S.dt.data&&!S.dt.err)){dtLoad();out.append(h("p",{class:"muted"},"Đang tải dữ liệu đào tạo…"));return out;}
-  if(S.dt.err){out.append(h("p",{class:"banner"},S.dt.err));return out;}
-  const D=S.dt.data,staff=staffMode(),role=D.role,canEdit=!!role,canApprove=role==="admin"||role==="truong";
-  const tr=D.track||{},bps=D.bophan||[];
-  if(staff&&!D.bp){out.append(h("div",{class:"panel empty"},h("div",{class:"big-emoji"},"🎓"),h("h2",{},"Chưa xác định được bộ phận đào tạo của bạn"),
-    h("p",{class:"muted"},"Nhờ Admin gắn phòng ban của bạn vào một bộ phận trong mục Đào tạo → Thiết lập.")));return out;}
-  // thẻ bộ phận
-  out.append(h("div",{class:"dt-bps"},bps.filter(b=>!staff||b.id===D.bp).map(b=>h("button",{type:"button",class:"dt-bp"+(b.id===D.bp?" on":""),style:`--bpc:${b.mau||"#3B82F6"}`,
-    onclick:()=>{if(b.id!==D.bp){S.dtBp=b.id;S.dt=null;S.dtKy=null;S.dtBpsDraft=null;render();}}},h("strong",{},b.ten),h("span",{},b.mo_ta||"")))));
-  const tabs=[];if(!staff||tr.thu_viec||true)tabs.push(["thu_viec","Thử việc"]);if(!staff||!tr.thu_viec)tabs.push(["chinh_thuc","Chính thức"]);if(isAdmin()||role==="truong")tabs.push(["thiet_lap","Thiết lập"]);
-  if(staff&&tr.thu_viec)tabs.splice(0,tabs.length,["thu_viec","Thử việc"]);
+  const staff=staffMode(),role=D.role,canEdit=!!role,canApprove=role==="admin"||role==="truong";const tr=D.track||{};
+  const tabs=[["thu_viec","Thử việc"],["chinh_thuc","Chính thức"]];if(staff&&tr.thu_viec)tabs.splice(1,1);
   if(!S.dtTab||!tabs.some(t=>t[0]===S.dtTab))S.dtTab=staff&&!tr.thu_viec&&!canEdit?"chinh_thuc":"thu_viec";
-  out.append(h("div",{class:"row"},seg(tabs,S.dtTab,v=>{S.dtTab=v;S.dtKy=null;render();},"Mục đào tạo"),
+  out.append(h("div",{class:"row"},seg(tabs,S.dtTab,v=>{S.dtTab=v;S.dtKy=null;render();},"Thư viện"),
     canEdit?h("span",{class:"chip info"},{admin:"Bạn là Admin",truong:"Bạn là Trưởng bộ phận",phutrach:"Bạn phụ trách đào tạo"}[role]):null,
     staff&&tr.thu_viec?h("span",{class:"chip ok"},`Bạn đang ở tuần ${tr.tuan}/8 thử việc`):null));
-  if(S.dtTab==="thiet_lap"){out.append(dtSettings(D));return out;}
   const gd=S.dtTab;
   const LT=(D.lotrinh||{})[D.bp]||(D.lotrinh||{})._mau||[];
   let kys;
@@ -2490,7 +2493,7 @@ function dtWeekPanel(D,gd,K,P){
         P.canEdit?h("button",{class:"ghost",type:"button",onclick:()=>dtImport(D,gd,K.ky,docs)},"📥 Nhập câu hỏi"):null,
         P.canEdit&&(wait.length||bad.length)?h("button",{class:"ghost",type:"button",onclick:()=>dtReview(D,qs)},`Duyệt câu hỏi (${wait.length+bad.length})`):null,
         P.canEdit&&ok.length?h("button",{class:"ghost",type:"button",onclick:()=>dtReview(D,qs,true)},"Xem ngân hàng"):null,
-        h("button",{class:"btn",type:"button",disabled:!ok.length,onclick:()=>dtPractice(D,ok,K)},`▶ Ôn tập (${ok.length} câu)`))),
+        (()=>{const na=ok.filter(q=>q.loai!=="tu_luan").length;return h("button",{class:"btn",type:"button",disabled:!na,onclick:()=>dtTake(()=>sbRpc("dt_pr_create",{p:{chuong:[{gd,ky:K.ky}],so_cau:Math.min(na,30),thoi_gian:Math.max(10,Math.min(na,30)),ten:"Ôn tập "+K.ten}}),"Ôn tập "+K.ten)},`▶ Ôn tập (${na} câu)`);})())),
     h("div",{class:"dt-qstats"},[[ok.length,"câu đã duyệt"],...(P.canEdit?[[wait.length,"câu chờ duyệt"],[bad.length,"câu bị báo sai"]]:[]),[ok.filter(q=>q.loai==="tinh_huong").length,"câu tình huống"],
       ...(!P.canEdit?[[ok.filter(q=>D.ontap[q.id]&&D.ontap[q.id].cuoi_dung).length,"câu bạn đã làm đúng"]]:[])]
       .map(([n,l])=>h("div",{},h("strong",{},String(n)),h("span",{},l)))),
@@ -2537,24 +2540,25 @@ function dtDocEditor(D,gd,ky,d){
   document.body.append(back);sync();setTimeout(()=>tt.focus(),30);}
 
 /* ---------- nhập câu hỏi: file Excel hoặc dán bảng ---------- */
-const DT_COLS=["Loại (Trắc nghiệm/Tình huống)","Câu hỏi","Đáp án A","Đáp án B","Đáp án C","Đáp án D","Đáp án đúng (A-D)","Giải thích","Nguồn (mục trong tài liệu)","Độ khó (Dễ/Vừa/Khó)","Chủ đề"];
+const DT_COLS=["Loại (Trắc nghiệm/Tình huống/Tự luận)","Câu hỏi","Đáp án A","Đáp án B","Đáp án C","Đáp án D","Đáp án đúng (A-D)","Giải thích","Nguồn (mục trong tài liệu)","Độ khó (Dễ/Vừa/Khó/Rất khó)","Chủ đề","Điểm (không bắt buộc)"];
 function dtPrompt(n){return `Bạn là người phụ trách đào tạo nhân viên Hỗ trợ khách hàng. Dựa DUY NHẤT vào tài liệu đính kèm, hãy soạn ${n} câu hỏi ôn tập bằng tiếng Việt.
 
 Yêu cầu:
 - Mỗi câu có đúng 4 đáp án A, B, C, D và chỉ 1 đáp án đúng; các đáp án sai phải hợp lý, dễ nhầm.
 - Khoảng 30% là câu tình huống (khách hàng gặp vấn đề, nhân viên xử lý thế nào); còn lại là trắc nghiệm kiến thức.
-- Trộn độ khó: khoảng 30% Dễ, 50% Vừa, 20% Khó.
+- Thêm 1–2 câu Tự luận: để trống 4 cột đáp án và cột "Đáp án đúng", ghi đáp án gợi ý để chấm vào cột "Giải thích".
+- Trộn độ khó: khoảng 25% Dễ, 40% Vừa, 25% Khó, 10% Rất khó.
 - Cột "Nguồn" ghi rõ mục hoặc trang trong tài liệu mà câu hỏi dựa vào.
 - Cột "Giải thích" nói ngắn gọn vì sao đáp án đúng.
 - Không bịa thông tin không có trong tài liệu.
 
-Trả về một bảng (hoặc file Excel) gồm đúng 11 cột theo thứ tự:
+Trả về một bảng (hoặc file Excel) gồm đúng 12 cột theo thứ tự (cột Điểm có thể để trống):
 ${DT_COLS.join(" | ")}
 
-Cột "Đáp án đúng" chỉ ghi một chữ cái A, B, C hoặc D.`;}
+Cột "Đáp án đúng" chỉ ghi một chữ cái A, B, C hoặc D (để trống với câu Tự luận).`;}
 function dtTemplate(){if(!window.XLSX){toast("Không tải được thư viện Excel.");return;}
-  const ws=XLSX.utils.aoa_to_sheet([DT_COLS,["Trắc nghiệm","Hóa đơn điện tử có mã của cơ quan thuế được cấp khi nào?","Trước khi gửi cho người mua","Sau khi người mua nhận","Cuối tháng","Khi kê khai thuế","A","Theo quy định, hóa đơn có mã phải được cơ quan thuế cấp mã trước khi gửi người mua.","Mục 2.1, trang 5","Vừa","Hóa đơn có mã"]]);
-  ws["!cols"]=[{wch:16},{wch:50},{wch:26},{wch:26},{wch:26},{wch:26},{wch:10},{wch:40},{wch:22},{wch:10},{wch:18}];
+  const ws=XLSX.utils.aoa_to_sheet([DT_COLS,["Trắc nghiệm","Hóa đơn điện tử có mã của cơ quan thuế được cấp khi nào?","Trước khi gửi cho người mua","Sau khi người mua nhận","Cuối tháng","Khi kê khai thuế","A","Theo quy định, hóa đơn có mã phải được cơ quan thuế cấp mã trước khi gửi người mua.","Mục 2.1, trang 5","Vừa","Hóa đơn có mã",""],["Tự luận","Trình bày các bước xử lý khi khách báo không phát hành được hóa đơn.","","","","","","Gợi ý chấm: tiếp nhận, xác minh, hỏi mã lỗi, kiểm tra chữ ký số, chuyển cấp 2 nếu cần.","Mục 3","Khó","Xử lý lỗi","5"]]);
+  ws["!cols"]=[{wch:16},{wch:50},{wch:26},{wch:26},{wch:26},{wch:26},{wch:10},{wch:40},{wch:22},{wch:12},{wch:18},{wch:10}];
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Cau hoi");
   saveFile("Mau_cau_hoi_dao_tao.xlsx",XLSX.write(wb,{bookType:"xlsx",type:"array"}),"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");}
 function dtParseRows(rows){
@@ -2563,9 +2567,11 @@ function dtParseRows(rows){
   if(isHead(rows[0]))rows=rows.slice(1);
   return rows.map((r,i)=>{const c=k=>String(r[k]??"").trim();
     const opts=[c(2),c(3),c(4),c(5)].filter(Boolean);const L=c(6).toUpperCase().replace(/[^A-D]/g,"");const idx=L?"ABCD".indexOf(L[0]):-1;
-    const kho=/dễ|de|^1$/i.test(c(9))?1:/khó|kho|^3$/i.test(c(9))?3:2;
-    const q={loai:/tình huống|tinh huong/i.test(c(0))?"tinh_huong":"trac_nghiem",noi_dung:c(1),lua_chon:[c(2),c(3),c(4),c(5)].slice(0,Math.max(2,[c(2),c(3),c(4),c(5)].map(Boolean).lastIndexOf(true)+1)),
+    const kho=/rất khó|rat kho|^4$/i.test(c(9))?4:/dễ|de|^1$/i.test(c(9))?1:/khó|kho|^3$/i.test(c(9))?3:2;
+    const essay=/tự luận|tu luan/i.test(c(0));
+    const q={loai:essay?"tu_luan":/tình huống|tinh huong/i.test(c(0))?"tinh_huong":"trac_nghiem",diem:c(11)&&isFinite(+c(11).replace(",","."))?+c(11).replace(",","."):null,noi_dung:c(1),lua_chon:[c(2),c(3),c(4),c(5)].slice(0,Math.max(2,[c(2),c(3),c(4),c(5)].map(Boolean).lastIndexOf(true)+1)),
       dap_an:idx,giai_thich:c(7),nguon:c(8),do_kho:kho,chu_de:c(10)};
+    if(essay){q.lua_chon=[];q.dap_an=0;q.loi=!q.noi_dung?"Thiếu câu hỏi":"";q.dong=i+1;return q;}
     q.loi=!q.noi_dung?"Thiếu câu hỏi":opts.length<2?"Cần ít nhất 2 đáp án":idx<0?"Chưa ghi đáp án đúng (A-D)":!q.lua_chon[idx]?"Đáp án đúng trỏ vào ô trống":"";
     q.dong=i+1;return q;});}
 function dtImport(D,gd,ky,docs){
@@ -2576,13 +2582,13 @@ function dtImport(D,gd,ky,docs){
     preview.replaceChildren(!rows.length?h("p",{class:"small muted"},"Chưa có câu hỏi nào được đọc."):h("div",{},
       h("p",{},h("strong",{},`${okR.length} câu hợp lệ`),rows.length>okR.length?h("span",{class:"pc bad"},` · ${rows.length-okR.length} dòng lỗi (sẽ bỏ qua)`):null),
       h("div",{class:"scroll dt-prev"},h("table",{class:"grid"},h("thead",{},h("tr",{},["#","Loại","Câu hỏi","Đáp án đúng","Độ khó","Kiểm tra"].map((x,i)=>h("th",{class:i===2?"l":""},x)))),
-        h("tbody",{},rows.slice(0,200).map(r=>h("tr",{},h("td",{},String(r.dong)),h("td",{},r.loai==="tinh_huong"?"Tình huống":"Trắc nghiệm"),h("td",{class:"l"},r.noi_dung.slice(0,120)),
-          h("td",{},r.dap_an>=0?"ABCD"[r.dap_an]+". "+String(r.lua_chon[r.dap_an]||"").slice(0,40):"—"),h("td",{},DT_KHO[r.do_kho]),h("td",{},r.loi?h("span",{class:"pc bad"},r.loi):h("span",{class:"pc ok"},"✓")))))))));
+        h("tbody",{},rows.slice(0,200).map(r=>h("tr",{},h("td",{},String(r.dong)),h("td",{},{tinh_huong:"Tình huống",tu_luan:"Tự luận"}[r.loai]||"Trắc nghiệm"),h("td",{class:"l"},r.noi_dung.slice(0,120)),
+          h("td",{},r.loai==="tu_luan"?"(chấm tay)":r.dap_an>=0?"ABCD"[r.dap_an]+". "+String(r.lua_chon[r.dap_an]||"").slice(0,40):"—"),h("td",{},DT_KHO[r.do_kho]),h("td",{},r.loi?h("span",{class:"pc bad"},r.loi):h("span",{class:"pc ok"},"✓")))))))));
     imp.disabled=!okR.length;imp.textContent=`Nhập ${okR.length} câu vào Chờ duyệt`;};
   const fi=h("input",{type:"file",accept:".xlsx,.xls,.csv",onchange:async e=>{const f=e.target.files[0];if(!f)return;
     try{const wb=XLSX.read(await f.arrayBuffer(),{type:"array"});const ws=wb.Sheets[wb.SheetNames[0]];rows=dtParseRows(XLSX.utils.sheet_to_json(ws,{header:1,defval:""}));show();}
     catch(err){toast("Không đọc được file: "+err.message);}}});
-  const ta=h("textarea",{placeholder:"Dán bảng câu hỏi (sao chép từ Claude hoặc Excel, gồm 11 cột như mẫu)…",style:"min-height:110px",oninput:e=>{
+  const ta=h("textarea",{placeholder:"Dán bảng câu hỏi (sao chép từ Claude hoặc Excel, gồm 12 cột như mẫu)…",style:"min-height:110px",oninput:e=>{
     rows=dtParseRows(e.target.value.split(/\r?\n/).map(l=>l.split("\t")));show();}});
   const imp=h("button",{class:"btn",type:"button",disabled:true,onclick:async()=>{const okR=rows.filter(r=>!r.loi).map(({loi,dong,...r})=>r);
     imp.disabled=true;imp.textContent="Đang nhập…";
@@ -2638,14 +2644,14 @@ function dtQEdit(q,done){
   const nd=h("textarea",{oninput:e=>{v.noi_dung=e.target.value;}});nd.value=v.noi_dung;
   const opts=v.lua_chon.map((o,i)=>h("label",{class:"field"},"Đáp án "+"ABCD"[i],h("input",{type:"text",value:o,oninput:e=>{v.lua_chon[i]=e.target.value;}})));
   const da=h("select",{onchange:e=>{v.dap_an=+e.target.value;}},[0,1,2,3].map(i=>h("option",{value:String(i)},"ABCD"[i])));da.value=String(v.dap_an);
-  const kho=h("select",{onchange:e=>{v.do_kho=+e.target.value;}},[1,2,3].map(i=>h("option",{value:String(i)},DT_KHO[i])));kho.value=String(v.do_kho);
-  const lo=h("select",{onchange:e=>{v.loai=e.target.value;}},h("option",{value:"trac_nghiem"},"Trắc nghiệm"),h("option",{value:"tinh_huong"},"Tình huống"));lo.value=v.loai;
+  const kho=h("select",{onchange:e=>{v.do_kho=+e.target.value;}},[1,2,3,4].map(i=>h("option",{value:String(i)},DT_KHO[i])));kho.value=String(v.do_kho);
+  const lo=h("select",{onchange:e=>{v.loai=e.target.value;}},h("option",{value:"trac_nghiem"},"Trắc nghiệm"),h("option",{value:"tinh_huong"},"Tình huống"),h("option",{value:"tu_luan"},"Tự luận (để trống đáp án)"));lo.value=v.loai;
   back.append(h("div",{class:"cv-modal",role:"dialog","aria-modal":"true","aria-label":"Sửa câu hỏi",style:"max-width:680px"},
     h("div",{class:"cvm-head"},h("h3",{},"Sửa câu hỏi"),h("button",{class:"g-x",type:"button","aria-label":"Đóng",onclick:()=>back.remove()},"×")),
     h("div",{class:"cvm-body"},h("div",{class:"cvm-grid"},h("label",{class:"field wide"},"Câu hỏi",nd),...opts,h("label",{class:"field"},"Đáp án đúng",da),h("label",{class:"field"},"Loại",lo),
-      h("label",{class:"field"},"Độ khó",kho),h("label",{class:"field"},"Chủ đề",inp("chu_de")),h("label",{class:"field wide"},"Giải thích",inp("giai_thich")),h("label",{class:"field wide"},"Nguồn",inp("nguon")))),
+      h("label",{class:"field"},"Độ khó",kho),h("label",{class:"field"},"Điểm (trống = theo độ khó)",inp("diem")),h("label",{class:"field"},"Chủ đề",inp("chu_de")),h("label",{class:"field wide"},"Giải thích",inp("giai_thich")),h("label",{class:"field wide"},"Nguồn",inp("nguon")))),
     h("div",{class:"cvm-foot"},h("span",{class:"spacer"}),h("button",{class:"ghost",type:"button",onclick:()=>back.remove()},"Hủy"),h("button",{class:"btn",type:"button",onclick:async()=>{
-      const lc=v.lua_chon.map(s=>s.trim());let last=lc.length;while(last>2&&!lc[last-1])last--;const p={...v,lua_chon:lc.slice(0,last)};
+      const lc=v.lua_chon.map(s=>s.trim());let last=lc.length;while(last>2&&!lc[last-1])last--;const p={...v,lua_chon:v.loai==="tu_luan"?[]:lc.slice(0,last),diem:v.diem===""||v.diem==null?null:+String(v.diem).replace(",",".")};
       try{const r=await sbRpc("dt_save_q",{p});Object.assign(q,r);back.remove();toast("Đã lưu câu hỏi.");done&&done();}catch(e){toast(errMsg(e));}}},"Lưu"))));
   document.body.append(back);}
 
@@ -2712,6 +2718,284 @@ function dtSettings(D){
       h("div",{class:"row",style:"margin-top:10px"},pick,h("button",{class:"ghost",type:"button",onclick:async()=>{if(!pick.value){toast("Chọn tài khoản.");return;}
         try{await sbRpc("dt_set_phutrach",{p_user:pick.value,p_bp:D.bp,p_on:true});toast("Đã thêm người phụ trách.");dtReload();}catch(e){toast(errMsg(e));}}},"＋ Thêm"))));}
   return out;}
+
+/* =====================================================================
+   🎓 ĐÀO TẠO ĐỢT 2: Kỳ thi, Kết quả của tôi, Ôn tập của tôi, Quản lý kỳ thi, chấm tự luận
+   ===================================================================== */
+const DT_KHO4={1:"Dễ",2:"Vừa",3:"Khó",4:"Rất khó"};
+const fmtDT=t=>{if(!t)return "—";const d=new Date(t);return d.toLocaleString("vi-VN",{hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit",year:"2-digit"});};
+const fmtD=t=>t?new Date(t).toLocaleDateString("vi-VN"):"—";
+function xepLoai(p){return p==null?["Chưa có","",""]:p>=90?["Xuất sắc","🏆","ok"]:p>=80?["Giỏi","🌟","ok"]:p>=65?["Khá","😊","ok"]:p>=50?["Trung bình","🙂","warn"]:["Yếu","💪","bad"];}
+const pctOf=(a,b)=>a==null||!b?null:a/b*100;
+const fmtDiem=n=>n==null?"—":(Math.round(n*10)/10).toLocaleString("vi-VN");
+function xlChip(p){const [l,ic,c]=xepLoai(p);return h("span",{class:"chip "+c},`${ic} ${l}`);}
+
+function viewDaoTao(){
+  const out=h("div",{class:"stack"});
+  if(!S.dt||(!S.dt.data&&!S.dt.err)){dtLoad();out.append(h("p",{class:"muted"},"Đang tải dữ liệu đào tạo…"));return out;}
+  if(S.dt.err){out.append(h("p",{class:"banner"},S.dt.err));return out;}
+  const D=S.dt.data,staff=staffMode(),role=D.role;
+  if(staff&&!D.bp){out.append(h("div",{class:"panel empty"},h("div",{class:"big-emoji"},"🎓"),h("h2",{},"Chưa xác định được bộ phận đào tạo của bạn"),
+    h("p",{class:"muted"},"Nhờ Admin gắn phòng ban của bạn vào một bộ phận trong mục Đào tạo → Thiết lập.")));return out;}
+  if(!staff)out.append(h("div",{class:"dt-bps"},(D.bophan||[]).map(b=>h("button",{type:"button",class:"dt-bp"+(b.id===D.bp?" on":""),style:`--bpc:${b.mau||"#3B82F6"}`,
+    onclick:()=>{if(b.id!==D.bp){S.dtBp=b.id;S.dt=null;S.dtKy=null;S.dtBpsDraft=null;S.dtEx=null;S.dtExam=null;render();}}},h("strong",{},b.ten),h("span",{},b.mo_ta||"")))));
+  const tabs=[["kythi","🏠 Kỳ thi"],["ketqua","⭐ Kết quả của tôi"],["ontap","🧪 Ôn tập"],["thuvien","📚 Thư viện"]];
+  if(role)tabs.push(["quanly","🛠 Quản lý kỳ thi"]);if(isAdmin()||role==="truong")tabs.push(["thiet_lap","⚙ Thiết lập"]);
+  if(!S.dtMain||!tabs.some(t=>t[0]===S.dtMain))S.dtMain=role&&!staff?"quanly":"kythi";
+  out.append(h("div",{class:"dt-tabs"},tabs.map(([k,l])=>h("button",{type:"button",class:"dt-tab"+(S.dtMain===k?" on":""),onclick:()=>{S.dtMain=k;S.dtExam=null;render();}},l))));
+  const fn={kythi:dtExamsView,ketqua:dtResultsView,ontap:dtPracticeView,thuvien:dtLibView,quanly:dtManageView,thiet_lap:dtSettings}[S.dtMain];
+  out.append(fn(D));return out;}
+
+/* ---------- dữ liệu kỳ thi ---------- */
+function dtExLoad(D){if(S.dtExLoading)return;S.dtExLoading=true;
+  sbRpc("dt_exam_list",{p_bp:D.bp}).then(async l=>{S.dtEx={bp:D.bp,list:l||[]};
+      // bài hết giờ mà bỏ dở: tự nộp với phần đã lưu
+      const late=(l||[]).flatMap(x=>x.cua_toi||[]).filter(b=>b.trang_thai==="dang_lam"&&Date.now()>new Date(b.han_nop).getTime()+120000);
+      if(late.length){for(const b of late){try{await sbRpc("dt_exam_submit",{p_bai:b.id,p_tra_loi:null,p_roi_tab:0});}catch(e){}}S.dtEx=null;}})
+    .catch(e=>{S.dtEx={bp:D.bp,list:[],err:/dt_exam_list|function/.test(String(e.message||""))?"Chưa có phần Kỳ thi. Admin chạy file dao_tao_dot2.sql trong Supabase.":errMsg(e)};})
+    .finally(()=>{S.dtExLoading=false;if(S.view==="daotao")render();});}
+const dtExReload=()=>{S.dtEx=null;S.dtRes=null;S.dtPr=null;render();};
+function dtExStatus(x,editor){const k=x.k,w=x.win||{},now=Date.now(),mine=x.cua_toi||[],last=mine[mine.length-1];
+  const mo=w.mo?new Date(w.mo).getTime():null,han=w.han?new Date(w.han).getTime():null;
+  if(k.trang_thai==="nhap")return "nhap";
+  if(!editor||x.for_me){if(last&&(last.trang_thai==="dang_lam"||last.trang_thai==="cho_cham"))return "dang_lam";
+    if(han&&now>han)return "ket_thuc";if(mo&&now<mo)return "sap";if(mine.length&&mine.length>=k.so_luot)return "da_thi";return "dang_mo";}
+  if(han&&now>han)return "ket_thuc";if(mo&&now<mo)return "sap";return "dang_mo";}
+const DT_ST={dang_mo:["🟢","Đang mở"],dang_lam:["✍️","Đang làm / chờ chấm"],da_thi:["🏅","Đã thi xong"],sap:["⏳","Sắp diễn ra"],ket_thuc:["🏁","Đã kết thúc"],nhap:["📝","Nháp"]};
+
+/* ---------- 🏠 Kỳ thi ---------- */
+function dtExamsView(D){
+  const out=h("div",{class:"stack"});
+  if(!S.dtEx||S.dtEx.bp!==D.bp){dtExLoad(D);out.append(h("p",{class:"muted"},"Đang tải kỳ thi…"));return out;}
+  if(S.dtEx.err){out.append(h("p",{class:"banner"},S.dtEx.err));return out;}
+  if(S.dtExam){const x=S.dtEx.list.find(y=>y.k.id===S.dtExam);if(x)return dtExamDetail(D,x);S.dtExam=null;}
+  const editor=!!D.role,name=(S.me&&(S.me.ho_ten||"").split(" ").slice(-1)[0])||"bạn";
+  out.append(h("div",{class:"panel dt-hello"},h("h2",{},`Chào ${name}! 👋`),h("p",{class:"muted"},"Chọn kỳ thi và chiến thôi. Sai cũng không sao, sai ở đây để đúng với khách hàng 💪")));
+  const list=S.dtEx.list.filter(x=>editor?true:x.for_me).map(x=>({x,st:dtExStatus(x,editor)}));
+  const order=editor?["dang_mo","dang_lam","da_thi","sap","ket_thuc","nhap"]:["dang_mo","dang_lam","da_thi","sap","ket_thuc"];
+  const cnt=k=>list.filter(y=>y.st===k).length;
+  if(!S.dtExF||!order.includes(S.dtExF))S.dtExF=order.find(k=>cnt(k))||"dang_mo";
+  out.append(h("div",{class:"dt-filters"},order.map(k=>h("button",{type:"button",class:"dt-f"+(S.dtExF===k?" on":""),onclick:()=>{S.dtExF=k;render();}},`${DT_ST[k][0]} ${DT_ST[k][1]} (${cnt(k)})`))));
+  const shown=list.filter(y=>y.st===S.dtExF);
+  if(!shown.length){out.append(h("div",{class:"panel empty"},h("div",{class:"big-emoji"},"🌤️"),h("p",{class:"muted"},S.dtExF==="dang_mo"?"Hiện chưa có kỳ thi nào đang mở cho bạn.":"Không có kỳ thi nào ở mục này.")));return out;}
+  out.append(h("div",{class:"dt-cards"},shown.map(({x,st})=>{const k=x.k,w=x.win||{},mine=x.cua_toi||[];const best=mine.filter(b=>b.trang_thai==="da_cham").map(b=>pctOf(b.tong_diem,b.diem_toi_da)).sort((a,b)=>b-a)[0];
+    return h("div",{class:"panel dt-card"},h("div",{class:"dc-top"},h("h3",{},k.ten),h("span",{class:"chip"},DT_ST[st][0]+" "+DT_ST[st][1].replace(" / chờ chấm",""))),
+      h("div",{class:"dc-badges"},h("span",{},`📝 ${k.so_cau+k.so_tu_luan} câu`),h("span",{},`⏱ ${k.thoi_gian} phút`),h("span",{},`🎯 Đạt từ ${k.diem_dat}%`),
+        k.so_tu_luan?h("span",{class:"tl"},"✍️ Có tự luận"):null,k.loai==="tuan"?h("span",{},`📅 Tuần ${k.tuan}`):k.doi_tuong==="tat_ca"?h("span",{},"🌐 Công khai"):null,h("span",{},`🔁 ${k.so_luot} lượt`)),
+      h("p",{class:"small muted"},`Người tạo: ${k.tao_boi||"Quản trị"} · Hạn: ${w.han?fmtDT(w.han):"không giới hạn"} · ${x.so_nguoi}${k.gioi_han?"/"+k.gioi_han:""} người`),
+      best!=null?h("p",{class:"small"},"Điểm cao nhất của bạn: ",h("strong",{},fmtDiem(best)+"%")," ",xlChip(best)):null,
+      h("div",{class:"dc-foot"},editor&&x.cho_cham?h("span",{class:"chip warn"},`${x.cho_cham} bài chờ chấm`):h("span"),
+        h("button",{class:"ghost",type:"button",onclick:()=>{S.dtExam=k.id;render();}},"Chi tiết")));})));
+  return out;}
+
+/* ---------- chi tiết một kỳ thi ---------- */
+function dtExamDetail(D,x){
+  const out=h("div",{class:"stack"});const k=x.k,w=x.win||{},mine=x.cua_toi||[],editor=!!D.role,st=dtExStatus(x,editor);
+  const last=mine[mine.length-1],left=k.so_luot-mine.length;
+  out.append(h("button",{class:"linkish",type:"button",style:"align-self:flex-start",onclick:()=>{S.dtExam=null;render();}},"‹ Quay lại danh sách kỳ thi"));
+  let action=null,reason="";
+  if(x.for_me){if(last&&last.trang_thai==="dang_lam")action=["▶ Làm tiếp bài đang dở","btn"];
+    else if(st==="sap")reason=`Kỳ thi mở lúc ${fmtDT(w.mo)}.`;else if(st==="ket_thuc")reason="Kỳ thi đã kết thúc.";
+    else if(left<=0)reason="Bạn đã dùng hết lượt thi.";else if(last&&last.trang_thai==="cho_cham")action=[`🔁 Thi lượt ${mine.length+1}/${k.so_luot}`,"ghost"];
+    else action=[mine.length?`🔁 Thi lại (lượt ${mine.length+1}/${k.so_luot})`:"▶ Bắt đầu làm bài","btn"];}
+  out.append(h("div",{class:"panel dt-detail"},h("div",{class:"dd-head"},h("div",{},h("h2",{},k.ten),k.mo_ta?h("p",{class:"muted"},k.mo_ta):null),h("span",{class:"chip"},DT_ST[st].join(" "))),
+    h("div",{class:"dd-grid"},[["📝 Số câu",`${k.so_cau} trắc nghiệm`+(k.so_tu_luan?` + ${k.so_tu_luan} tự luận`:"")],["⏱ Thời gian",`${k.thoi_gian} phút`],["🎯 Điểm đạt",`từ ${k.diem_dat}%`],
+      ["🔁 Số lượt",`${k.so_luot} lượt`+(x.for_me?` (còn ${Math.max(0,left)})`:"")],["🕘 Mở lúc",w.mo?fmtDT(w.mo):"ngay"],["⏰ Hạn",w.han?fmtDT(w.han):"không giới hạn"],
+      ["👥 Đối tượng",k.loai==="tuan"?`NV thử việc, tuần ${k.tuan}`:{tat_ca:"Cả bộ phận",thu_viec:"NV thử việc",chon:"Người được chọn"}[k.doi_tuong]],
+      ["🔍 Xem đáp án",k.xem_dap_an==="ngay"?"Ngay sau khi nộp":"Sau khi hết hạn"]].map(([a,b])=>h("div",{},h("span",{class:"small muted"},a),h("strong",{},b)))),
+    h("ul",{class:"dd-rules small"},h("li",{},k.loai==="tuan"?(k.tuan>=8?"Đề rút ngẫu nhiên từ toàn bộ 8 tuần.":`Đề rút ngẫu nhiên: khoảng 70% kiến thức tuần ${k.tuan}, còn lại từ các tuần trước.`):"Đề rút ngẫu nhiên cho từng lượt, thứ tự đáp án được xáo trộn."),
+      h("li",{},"Bài tự lưu khi bạn chọn đáp án; hết giờ hệ thống tự nộp."),h("li",{},"Rời khỏi trang thi (chuyển tab, cửa sổ) sẽ được ghi nhận."),
+      k.so_tu_luan?h("li",{},"Câu tự luận được người phụ trách chấm tay; điểm cuối cùng có sau khi chấm."):null),
+    x.for_me?h("div",{class:"row",style:"margin-top:12px"},action?h("button",{class:action[1],type:"button",onclick:()=>dtTake(()=>sbRpc("dt_exam_start",{p_kythi:k.id}),k.ten)},action[0]):h("span",{class:"chip"},reason)):null));
+  if(mine.length)out.append(h("div",{class:"panel"},h("h3",{},"Bài làm của bạn"),dtAttemptTable(mine,k,false)));
+  if(editor){const box=h("div",{class:"panel"},h("div",{class:"panel-head"},h("h3",{},`📋 Bài làm của nhân viên (${x.so_nguoi} người)`),
+      h("div",{class:"row",style:"gap:6px"},h("button",{class:"ghost sm",type:"button",onclick:()=>dtExamEditor(D,k)},"Sửa kỳ thi"),
+        h("button",{class:"ghost sm",type:"button",onclick:async()=>{try{await sbRpc("dt_exam_save",{p:{id:k.id,trang_thai:k.trang_thai==="mo"?"nhap":"mo"}});toast(k.trang_thai==="mo"?"Đã ẩn kỳ thi (Nháp).":"Đã mở kỳ thi.");dtExReload();}catch(e){toast(errMsg(e));}}},k.trang_thai==="mo"?"Ẩn (về Nháp)":"Mở kỳ thi"))),
+      h("p",{class:"muted"},"Đang tải…"));out.append(box);
+    sbRpc("dt_exam_attempts",{p_kythi:k.id}).then(l=>{box.lastChild.replaceWith(l.length?dtAttemptTable(l,k,true):h("p",{class:"muted"},"Chưa có ai làm bài."));}).catch(e=>{box.lastChild.replaceWith(h("p",{class:"banner"},errMsg(e)));});}
+  return out;}
+function dtAttemptTable(list,k,editor){
+  const stT={dang_lam:["Đang làm","warn"],cho_cham:["Chờ chấm","warn"],da_cham:["Đã chấm","ok"]};
+  return h("div",{class:"scroll"},h("table",{class:"grid"},h("thead",{},h("tr",{},[editor?"Nhân viên":null,"Lượt","Nộp lúc","Điểm","%","Xếp loại",editor?"Rời tab":null,"Trạng thái",""].filter(x=>x!==null).map((t,i)=>h("th",{class:i===0&&editor?"l":""},t)))),
+    h("tbody",{},list.map(b=>{const p=b.trang_thai==="da_cham"?pctOf(b.tong_diem,b.diem_toi_da):null;const s=stT[b.trang_thai]||["",""];
+      return h("tr",{},editor?h("td",{class:"l"},h("strong",{},b.ten_nv||b.ma_nv||"—"),h("div",{class:"small muted"},b.ma_nv||"")):null,h("td",{},String(b.lan)),h("td",{},b.nop_luc?fmtDT(b.nop_luc):"—"),
+        h("td",{},b.trang_thai==="da_cham"?`${fmtDiem(b.tong_diem)}/${fmtDiem(b.diem_toi_da)}`:b.trang_thai==="cho_cham"?`${fmtDiem(b.diem_tn)} + ?`:"—"),
+        h("td",{class:p!=null?(p>=k.diem_dat?"tb ok":"tb bad"):""},p!=null?fmtDiem(p)+"%":"—"),h("td",{},p!=null?xlChip(p):"—"),
+        editor?h("td",{class:b.roi_tab>2?"tb bad":""},String(b.roi_tab||0)):null,h("td",{},h("span",{class:"chip "+s[1]},s[0])),
+        h("td",{},b.trang_thai==="dang_lam"?null:h("button",{class:"ghost sm",type:"button",onclick:()=>dtReviewAttempt(b.id,editor&&b.trang_thai==="cho_cham")},editor&&b.trang_thai==="cho_cham"?"✍️ Chấm":"Xem lại")));}))));}
+
+/* ---------- màn làm bài ---------- */
+async function dtTake(starter,title){
+  let data;try{S.busy=true;data=await starter();}catch(e){toast(errMsg(e));return;}finally{S.busy=false;}
+  const B=data.bai,Q=data.cau||[];const ans={...(B.tra_loi||{})};let cur=0,leave=+B.roi_tab||0,done=false,saveT=null;
+  const end=new Date(B.han_nop).getTime();
+  const back=h("div",{class:"cv-modal-back dt-take-back"});const timer=h("strong",{class:"dt-timer"});const nav=h("div",{class:"dt-nav"});const body=h("div",{class:"dt-take-body"});
+  const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{sbRpc("dt_exam_save_ans",{p_bai:B.id,p_tra_loi:ans,p_roi_tab:leave}).catch(()=>{});},800);};
+  const onVis=()=>{if(document.hidden&&!done){leave++;save();setTimeout(()=>toast(`⚠ Bạn vừa rời khỏi trang thi (${leave} lần). Hệ thống có ghi nhận.`),300);}};
+  document.addEventListener("visibilitychange",onVis);
+  const submit=async(auto)=>{if(done)return;
+    const miss=Q.filter(q=>ans[q.id]==null||ans[q.id]==="").length;
+    if(!auto&&!confirm(miss?`Còn ${miss} câu chưa trả lời. Nộp bài?`:"Nộp bài?"))return;
+    done=true;clearInterval(tick);document.removeEventListener("visibilitychange",onVis);clearTimeout(saveT);
+    body.replaceChildren(h("p",{class:"muted"},auto?"Hết giờ, đang nộp bài…":"Đang nộp bài…"));
+    try{const r=await sbRpc("dt_exam_submit",{p_bai:B.id,p_tra_loi:ans,p_roi_tab:leave});back.remove();dtShowResult(r,true);dtExReload();}
+    catch(e){done=false;toast(errMsg(e));draw();}};
+  const tick=setInterval(()=>{const s=Math.max(0,Math.round((end-Date.now())/1000));timer.textContent=`⏱ ${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`;
+    timer.classList.toggle("low",s<=60);if(s<=0)submit(true);},500);
+  const draw=()=>{const q=Q[cur];
+    nav.replaceChildren(...Q.map((qq,i)=>h("button",{type:"button",class:"dn"+(i===cur?" on":"")+(ans[qq.id]!=null&&ans[qq.id]!==""?" done":""),onclick:()=>{cur=i;draw();}},String(i+1))));
+    const opts=q.loai==="tu_luan"?(()=>{const ta=h("textarea",{class:"dt-essay",placeholder:"Nhập câu trả lời của bạn…",oninput:e=>{ans[q.id]=e.target.value;save();}});ta.value=ans[q.id]||"";return ta;})():
+      h("div",{class:"dt-opts"},q.lua_chon.map((o,i)=>h("button",{type:"button",class:"dt-opt"+(String(ans[q.id])===String(i)?" picked":""),onclick:()=>{ans[q.id]=String(i);save();draw();}},h("span",{class:"do-l"},"ABCD"[i]||i+1),o)));
+    body.replaceChildren(h("p",{class:"small muted"},`Câu ${cur+1}/${Q.length} · ${q.loai==="tu_luan"?"Tự luận":q.loai==="tinh_huong"?"Tình huống":"Trắc nghiệm"} · ${fmtDiem(q.diem)} điểm`),
+      h("h3",{class:"dt-qtext"},q.noi_dung),opts,
+      h("div",{class:"row",style:"margin-top:16px"},h("button",{class:"ghost",type:"button",disabled:cur===0,onclick:()=>{cur--;draw();}},"‹ Câu trước"),h("span",{class:"spacer"}),
+        cur<Q.length-1?h("button",{class:"btn",type:"button",onclick:()=>{cur++;draw();}},"Câu tiếp ›"):h("button",{class:"btn",type:"button",onclick:()=>submit(false)},"Nộp bài")));};
+  back.append(h("div",{class:"cv-modal dt-take",role:"dialog","aria-modal":"true","aria-label":"Làm bài"},
+    h("div",{class:"cvm-head"},h("div",{},h("div",{class:"small muted"},data.ky?`Lượt ${B.lan}`:"Ôn tập của tôi"),h("h3",{},title||B.ten||"")),timer,
+      h("button",{class:"ghost sm",type:"button",onclick:()=>submit(false)},"Nộp bài")),
+    h("div",{class:"cvm-body"},nav,body),
+    h("div",{class:"cvm-foot"},h("span",{class:"small muted"},"Bài được lưu tự động. Đóng trang vẫn làm tiếp được trong thời gian còn lại."),h("span",{class:"spacer"}),
+      h("button",{class:"ghost",type:"button",onclick:()=>{if(confirm("Tạm rời màn làm bài? Đồng hồ vẫn chạy, bạn có thể vào lại để làm tiếp.")){clearInterval(tick);done=true;document.removeEventListener("visibilitychange",onVis);
+        sbRpc("dt_exam_save_ans",{p_bai:B.id,p_tra_loi:ans,p_roi_tab:leave}).catch(()=>{});back.remove();dtExReload();}}},"Tạm rời"))));
+  document.body.append(back);draw();}
+
+/* ---------- kết quả và xem lại ---------- */
+function dtShowResult(r,justDone,grading){
+  const b=r.bai,k=r.ky,Q=r.cau||[],show=r.xem_dap_an;const p=b.trang_thai==="da_cham"?pctOf(b.tong_diem,b.diem_toi_da):null;const ta=b.tra_loi||{},dc=b.diem_cau||{};
+  const pts={};const back=h("div",{class:"cv-modal-back"});
+  const head=b.trang_thai==="cho_cham"?h("div",{class:"dt-score"},h("div",{class:"big-emoji"},"⏳"),h("h2",{},`Phần trắc nghiệm: ${fmtDiem(b.diem_tn)} điểm`),h("p",{class:"muted"},"Bài có câu tự luận, đang chờ người phụ trách chấm."))
+    :h("div",{class:"dt-score"},h("div",{class:"big-emoji"},xepLoai(p)[1]),h("h2",{},`${fmtDiem(b.tong_diem)}/${fmtDiem(b.diem_toi_da)} điểm · ${fmtDiem(p)}%`),
+      h("p",{},xlChip(p)," ",k&&!b.la_on_tap?h("span",{class:"chip "+(p>=k.diem_dat?"ok":"bad")},p>=k.diem_dat?"✅ Đạt":"Chưa đạt, cố lên nhé"):null),b.nhan_xet?h("p",{class:"small"},"💬 "+b.nhan_xet):null);
+  const items=Q.map((q,i)=>{const a=ta[q.id];
+    if(q.loai==="tu_luan")return h("div",{class:"dt-q"},h("strong",{},`${i+1}. `,h("span",{class:"tag"},"Tự luận")," ",q.noi_dung,h("span",{class:"small muted"},` (${fmtDiem(q.diem)} điểm)`)),
+      h("div",{class:"dt-essay-ans"},a||h("em",{class:"muted"},"(không trả lời)")),show&&q.giai_thich?h("p",{class:"small"},"💡 Gợi ý chấm: "+q.giai_thich):null,
+      grading?h("label",{class:"field",style:"max-width:220px"},`Điểm (tối đa ${fmtDiem(q.diem)})`,h("input",{type:"number",min:"0",max:String(q.diem),step:"0.25",oninput:e=>{pts[q.id]=e.target.value;}})):
+        dc[q.id]!=null?h("p",{class:"small"},"Điểm: ",h("strong",{},fmtDiem(dc[q.id]))):null);
+    const pick=a==null||a===""?null:+a;
+    return h("div",{class:"dt-q"},h("strong",{},`${i+1}. `,q.loai==="tinh_huong"?h("span",{class:"tag"},"Tình huống"):null," ",q.noi_dung),
+      h("ol",{class:"dq-opts",type:"A"},q.lua_chon.map((o,j)=>h("li",{class:show&&j===q.dap_an?"right":pick===j&&show?"wrong":pick===j?"mine":""},o,pick===j?" ← bạn chọn":"",show&&j===q.dap_an?" ✓":""))),
+      show&&q.giai_thich?h("p",{class:"small"},"💡 "+q.giai_thich+(q.nguon?" · Nguồn: "+q.nguon:"")):null);});
+  const nx=h("textarea",{placeholder:"Nhận xét cho nhân viên (không bắt buộc)"});
+  back.append(h("div",{class:"cv-modal",role:"dialog","aria-modal":"true","aria-label":"Kết quả",style:"max-width:820px"},
+    h("div",{class:"cvm-head"},h("div",{},h("div",{class:"small muted"},b.la_on_tap?"Ôn tập của tôi":`${k?k.ten:""} · lượt ${b.lan}`),h("h3",{},grading?`Chấm bài: ${b.ten_nv||b.ma_nv||""}`:justDone?"Đã nộp bài 🎉":"Xem lại bài làm")),
+      h("button",{class:"g-x",type:"button","aria-label":"Đóng",onclick:()=>back.remove()},"×")),
+    h("div",{class:"cvm-body dt-rev"},grading?null:head,show||grading?null:h("p",{class:"banner"},"🔒 Đáp án và giải thích sẽ hiện sau khi kỳ thi kết thúc."),...items,
+      grading?h("label",{class:"field"},"Nhận xét",nx):null),
+    h("div",{class:"cvm-foot"},h("span",{class:"spacer"}),grading?h("button",{class:"btn",type:"button",onclick:async()=>{
+        try{const r2=await sbRpc("dt_grade",{p_bai:b.id,p_diem:pts,p_nhan_xet:nx.value});back.remove();toast(`Đã chấm: ${fmtDiem(r2.bai.tong_diem)}/${fmtDiem(r2.bai.diem_toi_da)} điểm.`);dtExReload();}
+        catch(e){toast(errMsg(e));}}},"Lưu điểm"):h("button",{class:"btn",type:"button",onclick:()=>back.remove()},"Đóng"))));
+  document.body.append(back);}
+async function dtReviewAttempt(id,grading){try{const r=await sbRpc("dt_bai_view",{p_bai:id});dtShowResult(r,false,grading);}catch(e){toast(errMsg(e));}}
+
+/* ---------- ⭐ Kết quả của tôi ---------- */
+function dtResultsView(D){
+  const out=h("div",{class:"stack"});
+  if(!S.dtRes){if(!S.dtResL){S.dtResL=true;sbRpc("dt_my_results",{}).then(l=>{S.dtRes=l||[];}).catch(e=>{S.dtRes=[];toast(errMsg(e));}).finally(()=>{S.dtResL=false;render();});}
+    out.append(h("p",{class:"muted"},"Đang tải kết quả…"));return out;}
+  const L=S.dtRes,done=L.filter(b=>b.trang_thai==="da_cham");const ps=done.map(b=>pctOf(b.tong_diem,b.diem_toi_da));
+  const pass=done.filter(b=>pctOf(b.tong_diem,b.diem_toi_da)>=b.ky.diem_dat).length;const avg=ps.length?ps.reduce((a,b)=>a+b,0)/ps.length:null;
+  out.append(h("div",{class:"tiles tiles-4"},tkTile("Số lượt đã thi",String(L.length),"",null),tkTile("Điểm trung bình",avg==null?"—":fmtDiem(avg)+"%",avg==null?"":xepLoai(avg).slice(0,2).reverse().join(" "),null),
+    tkTile("Số bài đạt",`${pass}/${done.length}`,"",null),tkTile("Chờ chấm",String(L.filter(b=>b.trang_thai==="cho_cham").length),"bài có tự luận",null)));
+  if(!L.length){out.append(h("div",{class:"panel empty"},h("div",{class:"big-emoji"},"⭐"),h("p",{class:"muted"},"Bạn chưa làm kỳ thi nào. Vào tab Kỳ thi để bắt đầu nhé!")));return out;}
+  out.append(h("div",{class:"panel"},h("div",{class:"scroll"},h("table",{class:"grid"},h("thead",{},h("tr",{},["Kỳ thi","Lượt","Ngày","Điểm","%","Xếp loại","Trạng thái",""].map((t,i)=>h("th",{class:i?"":"l"},t)))),
+    h("tbody",{},L.map(b=>{const p=b.trang_thai==="da_cham"?pctOf(b.tong_diem,b.diem_toi_da):null;
+      return h("tr",{},h("td",{class:"l"},h("strong",{},b.ky.ten)),h("td",{},String(b.lan)),h("td",{},fmtD(b.nop_luc||b.bat_dau)),
+        h("td",{},p!=null?`${fmtDiem(b.tong_diem)}/${fmtDiem(b.diem_toi_da)}`:b.trang_thai==="cho_cham"?`${fmtDiem(b.diem_tn)} + ?`:"—"),
+        h("td",{class:p!=null?(p>=b.ky.diem_dat?"tb ok":"tb bad"):""},p!=null?fmtDiem(p)+"%":"—"),h("td",{},p!=null?xlChip(p):"—"),
+        h("td",{},h("span",{class:"chip "+(b.trang_thai==="da_cham"?"ok":"warn")},{dang_lam:"Đang làm",cho_cham:"Chờ chấm",da_cham:"Đã chấm"}[b.trang_thai])),
+        h("td",{},b.trang_thai==="dang_lam"?null:h("button",{class:"ghost sm",type:"button",onclick:()=>dtReviewAttempt(b.id)},"Xem lại")));}))))));
+  return out;}
+
+/* ---------- 🧪 Ôn tập của tôi ---------- */
+function dtChapters(D,forPractice){
+  const tr=D.track||{},staff=staffMode(),LT=(D.lotrinh||{})[D.bp]||(D.lotrinh||{})._mau||[];
+  const auto=D.cauhoi.filter(q=>q.trang_thai==="da_duyet"&&(forPractice?q.loai!=="tu_luan":true));
+  const cnt=(gd,ky,tl)=>auto.filter(q=>q.giai_doan===gd&&q.ky===ky&&(tl==null||(tl?q.loai==="tu_luan":q.loai!=="tu_luan"))).length;
+  const g1={id:"thu_viec",ten:"Thử việc",ic:"🧭",ch:Array.from({length:8},(_,i)=>{const t=LT.find(x=>+x.tuan===i+1)||{};return {gd:"thu_viec",ky:"T"+(i+1),ten:`T${i+1} · ${t.ten||"Tuần "+(i+1)}`,n:cnt("thu_viec","T"+(i+1),forPractice?false:null),tl:cnt("thu_viec","T"+(i+1),true),
+    khoa:staff&&tr.thu_viec&&i+1>(+tr.tuan||1)};}).filter(c=>!c.khoa)};
+  const ms=[...new Set(auto.filter(q=>q.giai_doan==="chinh_thuc").map(q=>q.ky))].sort().reverse();
+  const g2={id:"chinh_thuc",ten:"Chính thức",ic:"📆",ch:ms.map(m=>({gd:"chinh_thuc",ky:m,ten:monthLabel(m),n:cnt("chinh_thuc",m,forPractice?false:null),tl:cnt("chinh_thuc",m,true)}))};
+  return [g1,g2].filter(g=>g.ch.length&&(!(staff&&tr.thu_viec)||g.id==="thu_viec"));}
+function chapterPicker(D,sel,forPractice,onChange){
+  const groups=dtChapters(D,forPractice);const key=c=>c.gd+"|"+c.ky;
+  return h("div",{class:"dt-chs"},groups.map(g=>h("div",{class:"dt-chg"},h("div",{class:"dt-chg-h"},h("strong",{},`${g.ic} ${g.ten}`),
+      h("span",{class:"small muted"},` ${g.ch.length} chương · ${g.ch.reduce((a,c)=>a+c.n,0)} câu`),h("span",{class:"spacer"}),
+      h("button",{class:"ghost sm",type:"button",onclick:()=>{const all=g.ch.filter(c=>c.n).every(c=>sel.has(key(c)));g.ch.filter(c=>c.n).forEach(c=>all?sel.delete(key(c)):sel.add(key(c)));onChange();}},"Chọn cả chủ đề")),
+    h("div",{class:"dt-chips"},g.ch.map(c=>h("button",{type:"button",class:"dt-ch"+(sel.has(key(c))?" on":""),disabled:!c.n,onclick:()=>{sel.has(key(c))?sel.delete(key(c)):sel.add(key(c));onChange();}},
+      c.ten," ",h("span",{class:"small muted"},`${c.n} câu`+(!forPractice&&c.tl?` · ${c.tl} tự luận`:"")))))))) ;}
+function dtPracticeView(D){
+  const out=h("div",{class:"stack"});S.prSel=S.prSel||new Set();
+  if(!S.dtPr&&!S.dtPrL){S.dtPrL=true;sbRpc("dt_pr_list",{}).then(l=>{S.dtPr=l||[];}).catch(()=>{S.dtPr=[];}).finally(()=>{S.dtPrL=false;render();});}
+  const f=S.prForm||(S.prForm={so_cau:10,thoi_gian:12,muc_kho:"",ten:""});
+  const picker=chapterPicker(D,S.prSel,true,()=>render());
+  const inp=(k,lab,type)=>h("label",{class:"field"},lab,h("input",{type:type||"number",min:"1",value:f[k],placeholder:type==="text"?"Không bắt buộc":"",oninput:e=>{f[k]=e.target.value;}}));
+  const kho=h("select",{onchange:e=>{f.muc_kho=e.target.value;}},h("option",{value:""},"Trộn đủ 4 mức"),[1,2,3,4].map(i=>h("option",{value:String(i)},DT_KHO4[i])));kho.value=f.muc_kho;
+  out.append(h("div",{class:"panel"},h("h2",{class:"dt-title"},"🧪 Ôn tập của tôi"),
+    h("p",{class:"muted"},"Tự tạo đề trắc nghiệm theo chương bạn muốn luyện. Đáp án hiện ngay sau khi nộp. Chỉ mình bạn thấy, kết quả không vào bảng thống kê chung 🔒"),
+    picker,h("div",{class:"dt-prform"},inp("so_cau","Số câu"),inp("thoi_gian","Thời gian (phút)"),h("label",{class:"field"},"Mức khó",kho),inp("ten","Tên kỳ ôn tập","text"),
+      h("button",{class:"btn dt-go",type:"button",onclick:()=>{const ch=[...S.prSel].map(s=>{const [gd,ky]=s.split("|");return {gd,ky};});
+        if(!ch.length){toast("Chọn ít nhất 1 chương.");return;}
+        dtTake(()=>sbRpc("dt_pr_create",{p:{chuong:ch,so_cau:+f.so_cau||10,thoi_gian:+f.thoi_gian||12,muc_kho:f.muc_kho||null,ten:f.ten||""}}),f.ten||"Ôn tập");}},"✨ Tạo kỳ ôn tập"))));
+  if(!S.dtPr){out.append(h("p",{class:"muted"},"Đang tải lịch sử ôn tập…"));return out;}
+  S.dtPr.forEach(b=>{const p=b.trang_thai==="da_cham"?pctOf(b.tong_diem,b.diem_toi_da):null;
+    out.append(h("div",{class:"panel dt-prh"},h("h3",{},b.ten+(b.lan>1?` (lần ${b.lan})`:"")),
+      h("div",{class:"dc-badges"},h("span",{},`📝 ${b.so_cau} câu`),h("span",{},`⏱ ${(b.cau_hinh||{}).thoi_gian||"?"} phút`),b.diem_toi_da?h("span",{},`💯 ${fmtDiem(b.diem_toi_da)} điểm`):null,h("span",{},"🔒 Chỉ mình tôi"),h("span",{},"📅 "+fmtD(b.bat_dau))),
+      h("div",{class:"row"},p!=null?xlChip(p):h("span",{class:"chip warn"},"Đang làm dở"),p!=null?h("strong",{},fmtDiem(p)+"%"):null,h("span",{class:"spacer"}),
+        b.trang_thai==="dang_lam"?h("button",{class:"btn sm",type:"button",onclick:()=>dtTake(async()=>{const r=await sbRpc("dt_bai_view",{p_bai:b.id});return {bai:{...r.bai,tra_loi:r.bai.tra_loi},cau:r.cau};},b.ten)},"▶ Làm tiếp")
+          :h("button",{class:"btn sm",type:"button",onclick:()=>dtReviewAttempt(b.id)},"👀 Xem lại"),
+        h("button",{class:"ghost sm",type:"button",onclick:()=>dtTake(()=>sbRpc("dt_pr_retry",{p_id:b.id}),b.ten)},"🔁 Làm lại"),
+        h("button",{class:"ghost sm",type:"button","aria-label":"Xóa",onclick:async()=>{if(!confirm("Xóa kỳ ôn tập này?"))return;try{await sbRpc("dt_pr_delete",{p_id:b.id});S.dtPr=null;render();}catch(e){toast(errMsg(e));}}},"🗑"))));});
+  return out;}
+
+/* ---------- 🛠 Quản lý kỳ thi ---------- */
+function dtManageView(D){
+  const out=h("div",{class:"stack"});
+  if(!S.dtEx||S.dtEx.bp!==D.bp){dtExLoad(D);out.append(h("p",{class:"muted"},"Đang tải kỳ thi…"));return out;}
+  if(S.dtEx.err){out.append(h("p",{class:"banner"},S.dtEx.err));return out;}
+  if(S.dtExam){const x=S.dtEx.list.find(y=>y.k.id===S.dtExam);if(x)return dtExamDetail(D,x);S.dtExam=null;}
+  const L=S.dtEx.list,weeks=L.filter(x=>x.k.loai==="tuan").length,wait=L.reduce((a,x)=>a+(x.cho_cham||0),0);
+  out.append(h("div",{class:"row"},h("button",{class:"btn",type:"button",onclick:()=>dtExamEditor(D,null)},"＋ Tạo kỳ thi"),
+    weeks<8?h("button",{class:"ghost",type:"button",onclick:async()=>{try{const n=await sbRpc("dt_exam_gen_weekly",{p_bp:D.bp});toast(`Đã tạo ${n} bài kiểm tra tuần theo lộ trình.`);dtExReload();}catch(e){toast(errMsg(e));}}},"⚡ Tạo 8 bài kiểm tra tuần tự động"):null,
+    h("span",{class:"spacer"}),wait?h("span",{class:"chip warn"},`✍️ ${wait} bài chờ chấm`):null));
+  if(!L.length){out.append(h("div",{class:"panel empty"},h("p",{class:"muted"},"Chưa có kỳ thi. Tạo kỳ thi mới, hoặc tạo nhanh 8 bài kiểm tra tuần theo lộ trình.")));return out;}
+  out.append(h("div",{class:"panel"},h("div",{class:"scroll"},h("table",{class:"grid"},h("thead",{},h("tr",{},["Kỳ thi","Loại","Trạng thái","Câu","Thời gian","Hạn","Người làm","Chờ chấm","Điểm TB",""].map((t,i)=>h("th",{class:i?"":"l"},t)))),
+    h("tbody",{},L.map(x=>{const k=x.k,st=dtExStatus(x,true);
+      return h("tr",{},h("td",{class:"l"},h("strong",{},k.ten)),h("td",{},k.loai==="tuan"?`Tuần ${k.tuan}`:"Tự tạo"),h("td",{},h("span",{class:"chip"},DT_ST[st].join(" "))),
+        h("td",{},`${k.so_cau}${k.so_tu_luan?"+"+k.so_tu_luan+" TL":""}`),h("td",{},`${k.thoi_gian}′`),h("td",{},k.loai==="tuan"?"theo từng người":k.han_luc?fmtDT(k.han_luc):"—"),
+        h("td",{},String(x.so_nguoi)),h("td",{class:x.cho_cham?"tb bad":""},String(x.cho_cham||0)),h("td",{},x.diem_tb!=null?fmtDiem(x.diem_tb)+"%":"—"),
+        h("td",{},h("div",{class:"row",style:"gap:4px;flex-wrap:nowrap"},h("button",{class:"ghost sm",type:"button",onclick:()=>{S.dtExam=k.id;render();}},"Chi tiết"),
+          h("button",{class:"ghost sm",type:"button",onclick:()=>dtExamEditor(D,k)},"Sửa"),
+          h("button",{class:"ghost sm danger",type:"button",onclick:async()=>{if(!confirm(`Xóa kỳ thi “${k.ten}”?`+(x.so_nguoi?` Có ${x.so_nguoi} người đã làm bài, bài làm cũng bị xóa.`:"")))return;
+            try{await sbRpc("dt_exam_delete",{p_id:k.id});toast("Đã xóa kỳ thi.");dtExReload();}catch(e){toast(errMsg(e));}}},"Xóa"))));}))))));
+  return out;}
+function dtExamEditor(D,k){
+  const isNew=!k;const v=k?{...k}:{ten:"",mo_ta:"",chuong:[],so_cau:15,so_tu_luan:0,muc_kho:"",thoi_gian:20,diem_dat:70,so_luot:2,mo_luc:null,han_luc:null,doi_tuong:"tat_ca",ds_nv:[],gioi_han:"",xem_dap_an:"sau_han",trang_thai:"mo"};
+  const sel=new Set((v.chuong||[]).map(c=>c.gd+"|"+c.ky));const weekly=v.loai==="tuan";
+  const back=h("div",{class:"cv-modal-back",onclick:e=>{if(e.target===back)back.remove();}});
+  const pk=h("div",{});const redraw=()=>pk.replaceChildren(weekly?h("p",{class:"small muted"},`Bài tuần ${v.tuan}: đề tự rút từ tuần ${v.tuan} và các tuần trước theo lộ trình.`):chapterPicker(D,sel,false,redraw));redraw();
+  const num=(key,lab,min,max)=>h("label",{class:"field"},lab,h("input",{type:"number",min:String(min),max:String(max),value:v[key]??"",oninput:e=>{v[key]=e.target.value;}}));
+  const txt=(key,lab,ph)=>h("label",{class:"field wide"},lab,h("input",{type:"text",value:v[key]||"",placeholder:ph||"",oninput:e=>{v[key]=e.target.value;}}));
+  const dtl=(key,lab)=>{const val=v[key]?new Date(new Date(v[key]).getTime()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16):"";
+    return h("label",{class:"field"},lab,h("input",{type:"datetime-local",value:val,disabled:weekly,oninput:e=>{v[key]=e.target.value?new Date(e.target.value).toISOString():null;}}));};
+  const sl=(key,lab,opts)=>{const s=h("select",{disabled:weekly&&key==="doi_tuong",onchange:e=>{v[key]=e.target.value;dsBox.hidden=v.doi_tuong!=="chon";}},opts.map(([a,b])=>h("option",{value:a},b)));s.value=v[key]??"";return h("label",{class:"field"},lab,s);};
+  const dsBox=h("label",{class:"field wide"},"Mã NV được làm bài (cách nhau dấu phẩy)",h("input",{type:"text",value:(v.ds_nv||[]).join(", "),oninput:e=>{v.ds_nv=e.target.value.split(/[,;\s]+/).filter(Boolean);}}));dsBox.hidden=v.doi_tuong!=="chon";
+  back.append(h("div",{class:"cv-modal",role:"dialog","aria-modal":"true","aria-label":"Kỳ thi",style:"max-width:900px"},
+    h("div",{class:"cvm-head"},h("h3",{},isNew?"＋ Tạo kỳ thi":"Sửa kỳ thi"),h("button",{class:"g-x",type:"button","aria-label":"Đóng",onclick:()=>back.remove()},"×")),
+    h("div",{class:"cvm-body dt-rev"},h("div",{class:"cvm-grid"},txt("ten","Tên kỳ thi *","Ví dụ: Chân dung PO tuần 1"),txt("mo_ta","Mô tả","Không bắt buộc")),
+      h("h4",{},"Chương lấy câu hỏi"),pk,
+      h("div",{class:"cvm-grid"},num("so_cau","Số câu trắc nghiệm",0,200),num("so_tu_luan","Số câu tự luận",0,20),
+        sl("muc_kho","Mức khó (trắc nghiệm)",[["","Trộn đủ 4 mức"],["1","Dễ"],["2","Vừa"],["3","Khó"],["4","Rất khó"]]),num("thoi_gian","Thời gian (phút)",1,300),
+        num("diem_dat","Điểm đạt (%)",0,100),num("so_luot","Số lượt thi",1,10),dtl("mo_luc","Mở lúc (để trống = ngay)"),dtl("han_luc","Hạn (để trống = không giới hạn)"),
+        sl("doi_tuong","Đối tượng",[["tat_ca","Cả bộ phận (công khai)"],["thu_viec","Chỉ nhân viên thử việc"],["chon","Chọn người"]]),num("gioi_han","Giới hạn số người (trống = không)",1,1000),
+        sl("xem_dap_an","Cho xem đáp án",[["sau_han","Sau khi hết hạn"],["ngay","Ngay sau khi nộp"]]),sl("trang_thai","Trạng thái",[["mo","Mở cho nhân viên"],["nhap","Nháp (chưa hiện)"]]),dsBox)),
+    h("div",{class:"cvm-foot"},h("span",{class:"spacer"}),h("button",{class:"ghost",type:"button",onclick:()=>back.remove()},"Hủy"),h("button",{class:"btn",type:"button",onclick:async()=>{
+      if(!String(v.ten||"").trim()){toast("Nhập tên kỳ thi.");return;}
+      const p={ten:v.ten,mo_ta:v.mo_ta||"",so_cau:+v.so_cau||0,so_tu_luan:+v.so_tu_luan||0,muc_kho:v.muc_kho||null,thoi_gian:+v.thoi_gian||20,diem_dat:+v.diem_dat||70,so_luot:+v.so_luot||1,
+        doi_tuong:v.doi_tuong,ds_nv:v.ds_nv||[],gioi_han:v.gioi_han||null,xem_dap_an:v.xem_dap_an,trang_thai:v.trang_thai};
+      if(!weekly){p.chuong=[...sel].map(s=>{const [gd,ky]=s.split("|");return {gd,ky};});p.mo_luc=v.mo_luc||null;p.han_luc=v.han_luc||null;}
+      if(isNew)p.bp=D.bp;else p.id=k.id;
+      try{await sbRpc("dt_exam_save",{p});back.remove();toast(isNew?"Đã tạo kỳ thi.":"Đã lưu kỳ thi.");dtExReload();}catch(e){toast(errMsg(e));}}},isNew?"Tạo kỳ thi":"Lưu"))));
+  document.body.append(back);}
 
 /* ---------- lời chào theo buổi ---------- */
 function greetInfo(d){d=d||new Date();const m=d.getHours()*60+d.getMinutes(),wd=d.getDay(),dd=d.getDate(),mm=d.getMonth()+1;
