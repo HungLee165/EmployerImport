@@ -1063,3 +1063,13 @@ td.hc.mid{background:color-mix(in srgb,#FACC15 18%,transparent)}
 
 /* phần tử có thuộc tính hidden luôn ẩn, kể cả khi đã đặt display */
 [hidden]{display:none!important}
+/* ===== Đào tạo đợt 4 ===== */
+.dt-suggest{border-left:4px solid var(--warn)}
+.dt-ov{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.dt-ovc{display:flex;flex-direction:column;gap:8px;text-align:left;padding:12px 14px;border-radius:14px;border:1px solid var(--line);border-top:4px solid var(--bpc);background:var(--surface);color:var(--ink);font:inherit;cursor:pointer}
+.dt-ovc.on{box-shadow:0 0 0 2px color-mix(in srgb,var(--bpc) 40%,transparent)}
+.dt-ovc strong{color:var(--bpc);font-size:16px}
+.ov-g{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.ov-g span{display:flex;flex-direction:column}
+.ov-g em{font-style:normal;font-size:11px;color:var(--muted)}
+.ov-g b{font-size:15px}

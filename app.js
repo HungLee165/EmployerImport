@@ -329,7 +329,7 @@ function errMsg(e){
   {const M={ky_thi_chua_mo:"Kỳ thi chưa tới giờ mở.",ky_thi_da_dong:"Kỳ thi đã hết hạn.",het_luot_thi:"Bạn đã dùng hết lượt thi.",ky_thi_du_nguoi:"Kỳ thi đã đủ số người tham gia.",
     chua_du_cau_hoi:"Chưa có đủ câu hỏi đã duyệt cho đề này.",khong_duoc_lam_bai:"Bạn không thuộc đối tượng của kỳ thi này.",chuong_chua_mo:"Có chương chưa mở cho bạn.",
     chua_chon_chuong:"Chọn ít nhất 1 chương.",thieu_ten_ky_thi:"Nhập tên kỳ thi.",ky_thi_chua_co_cau:"Kỳ thi cần ít nhất 1 câu.",diem_vuot_toi_da:"Điểm chấm vượt quá điểm tối đa của câu.",
-    chua_cham_du_cau:"Chấm đủ điểm cho tất cả câu tự luận.",diem_kem_0_100:"Điểm người kèm từ 0 đến 100.",ket_luan_khong_hop_le:"Kết luận không hợp lệ.",bai_chua_nop:"Bài chưa nộp.",ky_thi_da_co_bai_lam:"Kỳ thi đã có người làm, chỉ Trưởng bộ phận hoặc Admin được xóa."};
+    chua_cham_du_cau:"Chấm đủ điểm cho tất cả câu tự luận.",diem_kem_0_100:"Điểm người kèm từ 0 đến 100.",da_co_bai_thang:"Tháng này đã có bài kiểm tra tháng.",ket_luan_khong_hop_le:"Kết luận không hợp lệ.",bai_chua_nop:"Bài chưa nộp.",ky_thi_da_co_bai_lam:"Kỳ thi đã có người làm, chỉ Trưởng bộ phận hoặc Admin được xóa."};
    for(const [k,m] of Object.entries(M))if(raw.includes(k))return m;}
   if(/khong_co_quyen_dao_tao/.test(raw))return "Bạn không phụ trách đào tạo của bộ phận này.";
   if(/chi_truong_bo_phan_duyet/.test(raw))return "Chỉ Trưởng bộ phận hoặc Admin mới duyệt, cho hết hiệu lực hoặc xóa tài liệu đã duyệt.";
@@ -1422,7 +1422,9 @@ function go(v){if(S.view==="danhmuc"&&v!=="danhmuc"&&dmDirty())toast("Danh mục
   if(v==="danhmuc"&&S.mode==="remote")refreshRemote(true);}
 function render(){
   if(staffMode()&&!STAFF_VIEWS.includes(S.view))S.view="toi";
-  setTimeout(()=>{if(S.authMode&&S.me&&!S.gate&&writable()&&!staffMode()){bellBtn();bellBadge();if(S._bellVer!==S.version){S._bellVer=S.version;bellSoon();}}else{const b=document.querySelector(".bell-btn");if(b)b.remove();}},0);
+  setTimeout(()=>{const on=S.authMode&&S.me&&!S.gate&&writable();
+    if(on&&(!staffMode()||S.bellStaffOn)){bellBtn();bellBadge();if(S._bellVer!==S.version){S._bellVer=S.version;bellSoon();}}
+    else{const b=document.querySelector(".bell-btn");if(b)b.remove();if(on&&staffMode()&&S._bellVer!==S.version){S._bellVer=S.version;bellSoon();}}},0);
   closeCal();
   document.body.classList.toggle("gated",!!S.gate);
   if(S.gate){destroyCharts();document.getElementById("main").replaceChildren(viewGate());
@@ -1857,12 +1859,13 @@ const HELP=[
   ["h","Kỳ thi"],
   ["ul",["Tab **🏠 Kỳ thi**: lọc theo Đang mở, Đang làm / chờ chấm, Đã thi xong, Sắp diễn ra, Đã kết thúc. Bấm **Chi tiết** để xem luật thi rồi **Bắt đầu làm bài**.",
     "Đề rút ngẫu nhiên cho từng lượt, đáp án được xáo trộn. Bài tự lưu; hết giờ tự nộp; rời trang thi được ghi nhận.",
-    "Bài kiểm tra tuần tự mở đúng tuần thử việc của bạn (tính theo Ngày thử việc). Điểm biết ngay sau khi nộp; đáp án hiện sau khi hết hạn.",
+    "Bài kiểm tra tuần tự mở đúng tuần thử việc của bạn (tính theo Ngày thử việc). Điểm và **chủ đề cần ôn** biết ngay sau khi nộp; đáp án hiện sau khi hết hạn. Chưa đạt và còn lượt thì được **thi lại thêm 3 ngày** đầu tuần sau.",
+    "Nhân viên chính thức có **bài kiểm tra tháng** mở tuần cuối tháng: 25 câu, 30 phút, 60% kiến thức mới trong tháng và 40% kiến thức nền, đạt từ 75%.",
     "Bài có **tự luận** chuyển sang **Chờ chấm**; người phụ trách chấm tay rồi bạn xem điểm ở tab **⭐ Kết quả của tôi**."]],
   ["h","Ôn tập của tôi"],
   ["p","Tab **🧪 Ôn tập**: chọn các chương muốn luyện, đặt số câu, thời gian, mức khó rồi bấm **✨ Tạo kỳ ôn tập**. Đáp án hiện ngay sau khi nộp; chỉ mình bạn thấy. Có **Xem lại**, **Làm lại**, **Xóa**."],
   ["h","Người phụ trách: tạo kỳ thi và chấm bài"],
-  ["steps",["Tab **🛠 Quản lý kỳ thi** → **＋ Tạo kỳ thi**: chọn chương, số câu trắc nghiệm và tự luận, thời gian, điểm đạt, số lượt, hạn, đối tượng.","Hoặc bấm **⚡ Tạo 8 bài kiểm tra tuần tự động** theo lộ trình (15 câu, 20 phút, đạt 70%, 2 lượt; tuần 8 là bài tổng hợp 40 câu).",
+  ["steps",["Tab **🛠 Quản lý kỳ thi** → **＋ Tạo kỳ thi**: chọn chương, số câu trắc nghiệm và tự luận, thời gian, điểm đạt, số lượt, hạn, đối tượng.","Hoặc bấm **⚡ Tạo 8 bài kiểm tra tuần tự động** theo lộ trình (15 câu, 20 phút, đạt 70%, 2 lượt; tuần 8 là bài tổng hợp 40 câu, đạt 75%).","Mỗi tháng bấm **📆 Tạo bài kiểm tra tháng** cho nhân viên chính thức. Thư viện tab Chính thức gợi ý các chủ đề yếu cần bổ sung trong tháng.",
     "Bài chờ chấm hiện ở cột **Chờ chấm**: mở **Chi tiết** → **✍️ Chấm**, nhập điểm từng câu tự luận (thang 0–10) và nhận xét."]],
   ["h","Thi nghiêm ngặt"],
   ["p","Kỳ thi bật **🛡 Thi nghiêm ngặt** chạy toàn màn hình, chặn sao chép, dán, chuột phải, in. Rời tab hoặc thoát toàn màn hình được tính là vi phạm; **lần thứ 3 bài tự nộp**. Mọi vi phạm được ghi lại cho người phụ trách."],
@@ -2170,7 +2173,10 @@ function bellOff(){return new Set(bellLS(bellKey("off"),[]));}
 const dLeft=iso=>Math.round((parseISO(iso)-parseISO(todayISO()))/864e5);
 function bellSoon(){clearTimeout(S._bellT);S._bellT=setTimeout(()=>bellCompute().catch(()=>{}),400);}
 async function bellCompute(){
-  if(!S.authMode||!S.me||S.gate||!writable()||staffMode())return;
+  if(!S.authMode||!S.me||S.gate||!writable())return;
+  if(staffMode()){const items=[];await dtBell((g,id,ic,lv,title,body,go,ts)=>items.push({g,id,ic,lv,title,body,go,ts:ts||""}));
+    S.bellStaffOn=items.length>0;const off=bellOff(),read=bellRead();S.bell=items.filter(i=>!off.has(i.g)).map(i=>({...i,unread:!read.has(i.id)}));
+    if(S.bellStaffOn){bellBtn();bellBadge();bellPush();}else{const b=document.querySelector(".bell-btn");if(b)b.remove();}return;}
   const items=[];const add=(g,id,ic,lv,title,body,go,ts)=>items.push({g,id,ic,lv,title,body,go,ts:ts||""});
   const today=todayISO(),th=thisMonth(),pv=shiftMonth(th,-1),day=+today.slice(8),last=new Date(+th.slice(0,4),+th.slice(5),0).getDate(),endSoon=day>last-5,early=day<=7;
   const adm=isAdmin(),mgr=isMgr()&&!adm,myPb=myPbId(),ma=myMa();
@@ -2241,10 +2247,7 @@ async function bellCompute(){
   if(mgr&&+S.me.pending)add("ht",`ht-pend-pb-${S.me.pending}`,"👤","warn",`${S.me.pending} người đăng ký chờ bạn duyệt`,"Kiểm tra Mã NV rồi duyệt trong mục Tài khoản.",()=>go("taikhoan"));
   if(mgr&&!myPb)add("ht","ht-nopb","🏢","warn","Bạn chưa chọn phòng phụ trách","Chưa chọn thì bạn chỉ xem được, chưa sửa được dữ liệu.",()=>go("taikhoan"));
   if(!adm&&!ma)add("ht","ht-noma","🪪","warn","Tài khoản chưa gắn Mã NV","Nhắn Admin gắn Mã NV để nhập được KPI của bạn.",null);
-  if(adm||mgr){try{const al=(await sbRpc("dt_alerts",{}))||[];const bpn=id=>{const d=S.dt&&S.dt.data;return ((d&&d.bophan)||[]).find(b=>b.id===id)?.ten||id;};
-    const goRep=bp=>()=>{S.dtBp=bp;S.dt=null;S.dtMain="baocao";go("daotao");};
-    al.filter(a=>a.loai==="truot").forEach(a=>add("dt",`dt-truot-${a.ma}-${a.tuan}`,"🚨","bad",`${a.ten||a.ma} trượt bài tuần ${a.tuan} và ${a.tuan+1} liên tiếp`,"Cần kế hoạch kèm bổ sung.",goRep(a.bp)));
-    al.filter(a=>a.loai==="cho_cham").forEach(a=>add("dt",`dt-cham-${a.bp}-${a.n}`,"✍️","warn",`${a.n} bài thi chờ chấm tự luận`,bpn(a.bp),()=>{S.dtBp=a.bp;S.dt=null;S.dtMain="quanly";go("daotao");}));}catch(e){}}
+  await dtBell(add);
   /* ---------- 📢 Thông báo chung ---------- */
   try{S.notices=(await sbRpc("tb_list",{}))||[];S.noticesOk=true;}catch(e){S.noticesOk=false;S.notices=[];}
   S.notices.forEach(n=>add("tb",`tb-${n.id}-${n.sua_luc}`,n.ghim?"📌":"📢",n.ghim?"warn":"info",n.tieu_de,n.noi_dung,()=>openNotice(n),n.tao_luc));
@@ -2453,6 +2456,11 @@ function dtLibView(D){
   const staff=staffMode(),role=D.role,canEdit=!!role,canApprove=role==="admin"||role==="truong";const tr=D.track||{};
   const tabs=[["thu_viec","Thử việc"],["chinh_thuc","Chính thức"]];if(staff&&tr.thu_viec)tabs.splice(1,1);
   if(!S.dtTab||!tabs.some(t=>t[0]===S.dtTab))S.dtTab=staff&&!tr.thu_viec&&!canEdit?"chinh_thuc":"thu_viec";
+  if(canEdit&&S.dtTab==="chinh_thuc"){const W=S.dtWeak&&S.dtWeak.bp===D.bp?S.dtWeak.l:null;
+    if(!W&&!S.dtWeakL){S.dtWeakL=true;sbRpc("dt_weak",{p_bp:D.bp,p_ngay:60}).then(l=>{S.dtWeak={bp:D.bp,l:l||[]};}).catch(()=>{S.dtWeak={bp:D.bp,l:[]};}).finally(()=>{S.dtWeakL=false;render();});}
+    if(W&&W.length)out.append(h("div",{class:"panel dt-suggest"},h("strong",{},"📌 Gợi ý nội dung tháng này: chủ đề yếu trong 60 ngày qua (dưới 65% trả lời đúng)"),
+      h("div",{class:"dt-chips",style:"margin-top:8px"},W.slice(0,12).map(c=>h("span",{class:"chip warn"},`${c.chu_de} · ${c.ky} · ${fmtDiem(c.pct)}% đúng`))),
+      h("p",{class:"small muted",style:"margin-top:6px"},"Bổ sung tài liệu và câu hỏi cho các chủ đề này trong tháng; bài kiểm tra tháng lấy 40% kiến thức nền nên sẽ nhắc lại.")));}
   out.append(h("div",{class:"row"},seg(tabs,S.dtTab,v=>{S.dtTab=v;S.dtKy=null;render();},"Thư viện"),
     canEdit?h("span",{class:"chip info"},{admin:"Bạn là Admin",truong:"Bạn là Trưởng bộ phận",phutrach:"Bạn phụ trách đào tạo"}[role]):null,
     staff&&tr.thu_viec?h("span",{class:"chip ok"},`Bạn đang ở tuần ${tr.tuan}/8 thử việc`):null));
@@ -2791,7 +2799,7 @@ function dtExamsView(D){
   out.append(h("div",{class:"dt-cards"},shown.map(({x,st})=>{const k=x.k,w=x.win||{},mine=x.cua_toi||[];const best=mine.filter(b=>b.trang_thai==="da_cham").map(b=>pctOf(b.tong_diem,b.diem_toi_da)).sort((a,b)=>b-a)[0];
     return h("div",{class:"panel dt-card"},h("div",{class:"dc-top"},h("h3",{},k.ten),h("span",{class:"chip"},DT_ST[st][0]+" "+DT_ST[st][1].replace(" / chờ chấm",""))),
       h("div",{class:"dc-badges"},h("span",{},`📝 ${k.so_cau+k.so_tu_luan} câu`),h("span",{},`⏱ ${k.thoi_gian} phút`),h("span",{},`🎯 Đạt từ ${k.diem_dat}%`),
-        k.so_tu_luan?h("span",{class:"tl"},"✍️ Có tự luận"):null,k.loai==="tuan"?h("span",{},`📅 Tuần ${k.tuan}`):k.doi_tuong==="tat_ca"?h("span",{},"🌐 Công khai"):null,h("span",{},`🔁 ${k.so_luot} lượt`)),
+        k.so_tu_luan?h("span",{class:"tl"},"✍️ Có tự luận"):null,k.loai==="tuan"?h("span",{},`📅 Tuần ${k.tuan}`):k.loai==="thang"?h("span",{},`📆 ${dtLoaiTen(k)}`):k.doi_tuong==="tat_ca"?h("span",{},"🌐 Công khai"):null,h("span",{},`🔁 ${k.so_luot} lượt`)),
       h("p",{class:"small muted"},`Người tạo: ${k.tao_boi||"Quản trị"} · Hạn: ${w.han?fmtDT(w.han):"không giới hạn"} · ${x.so_nguoi}${k.gioi_han?"/"+k.gioi_han:""} người`),
       best!=null?h("p",{class:"small"},"Điểm cao nhất của bạn: ",h("strong",{},fmtDiem(best)+"%")," ",xlChip(best)):null,
       h("div",{class:"dc-foot"},editor&&x.cho_cham?h("span",{class:"chip warn"},`${x.cho_cham} bài chờ chấm`):h("span"),
@@ -2908,12 +2916,15 @@ function dtManageView(D){
   if(S.dtExam){const x=S.dtEx.list.find(y=>y.k.id===S.dtExam);if(x)return dtExamDetail(D,x);S.dtExam=null;}
   const L=S.dtEx.list,weeks=L.filter(x=>x.k.loai==="tuan").length,wait=L.reduce((a,x)=>a+(x.cho_cham||0),0);
   out.append(h("div",{class:"row"},h("button",{class:"btn",type:"button",onclick:()=>dtExamEditor(D,null)},"＋ Tạo kỳ thi"),
+    h("button",{class:"ghost",type:"button",onclick:async()=>{const m=prompt("Tạo bài kiểm tra tháng (yyyy-mm) cho nhân viên chính thức: 25 câu, 30 phút, 60% kiến thức mới + 40% kiến thức nền, đạt 75%, mở tuần cuối tháng.",thisMonth());
+      if(!m)return;if(!/^\d{4}-\d{2}$/.test(m.trim())){toast("Nhập tháng dạng yyyy-mm, ví dụ 2026-12.");return;}
+      try{const k=await sbRpc("dt_exam_gen_monthly",{p_bp:D.bp,p_thang:m.trim()});toast(`Đã tạo ${k.ten}.`);dtExReload();}catch(e){toast(errMsg(e));}}},"📆 Tạo bài kiểm tra tháng"),
     weeks<8?h("button",{class:"ghost",type:"button",onclick:async()=>{try{const n=await sbRpc("dt_exam_gen_weekly",{p_bp:D.bp});toast(`Đã tạo ${n} bài kiểm tra tuần theo lộ trình.`);dtExReload();}catch(e){toast(errMsg(e));}}},"⚡ Tạo 8 bài kiểm tra tuần tự động"):null,
     h("span",{class:"spacer"}),wait?h("span",{class:"chip warn"},`✍️ ${wait} bài chờ chấm`):null));
   if(!L.length){out.append(h("div",{class:"panel empty"},h("p",{class:"muted"},"Chưa có kỳ thi. Tạo kỳ thi mới, hoặc tạo nhanh 8 bài kiểm tra tuần theo lộ trình.")));return out;}
   out.append(h("div",{class:"panel"},h("div",{class:"scroll"},h("table",{class:"grid"},h("thead",{},h("tr",{},["Kỳ thi","Loại","Trạng thái","Câu","Thời gian","Hạn","Người làm","Chờ chấm","Điểm TB",""].map((t,i)=>h("th",{class:i?"":"l"},t)))),
     h("tbody",{},L.map(x=>{const k=x.k,st=dtExStatus(x,true);
-      return h("tr",{},h("td",{class:"l"},h("strong",{},k.ten)),h("td",{},k.loai==="tuan"?`Tuần ${k.tuan}`:"Tự tạo"),h("td",{},h("span",{class:"chip"},DT_ST[st].join(" "))),
+      return h("tr",{},h("td",{class:"l"},h("strong",{},k.ten)),h("td",{},dtLoaiTen(k)),h("td",{},h("span",{class:"chip"},DT_ST[st].join(" "))),
         h("td",{},`${k.so_cau}${k.so_tu_luan?"+"+k.so_tu_luan+" TL":""}`),h("td",{},`${k.thoi_gian}′`),h("td",{},k.loai==="tuan"?"theo từng người":k.han_luc?fmtDT(k.han_luc):"—"),
         h("td",{},String(x.so_nguoi)),h("td",{class:x.cho_cham?"tb bad":""},String(x.cho_cham||0)),h("td",{},x.diem_tb!=null?fmtDiem(x.diem_tb)+"%":"—"),
         h("td",{},h("div",{class:"row",style:"gap:4px;flex-wrap:nowrap"},h("button",{class:"ghost sm",type:"button",onclick:()=>{S.dtExam=k.id;render();}},"Chi tiết"),
@@ -2923,13 +2934,13 @@ function dtManageView(D){
   return out;}
 function dtExamEditor(D,k){
   const isNew=!k;const v=k?{...k}:{ten:"",mo_ta:"",chuong:[],so_cau:15,so_tu_luan:0,muc_kho:"",thoi_gian:20,diem_dat:70,so_luot:1,mo_luc:null,han_luc:null,doi_tuong:"tat_ca",ds_nv:[],gioi_han:"",xem_dap_an:"sau_han",trang_thai:"mo",nghiem_ngat:true};
-  const sel=new Set((v.chuong||[]).map(c=>c.gd+"|"+c.ky));const weekly=v.loai==="tuan";
+  const sel=new Set((v.chuong||[]).map(c=>c.gd+"|"+c.ky));const weekly=v.loai==="tuan"||v.loai==="thang";
   const back=h("div",{class:"cv-modal-back",onclick:e=>{if(e.target===back)back.remove();}});
-  const pk=h("div",{});const redraw=()=>pk.replaceChildren(weekly?h("p",{class:"small muted"},`Bài tuần ${v.tuan}: đề tự rút từ tuần ${v.tuan} và các tuần trước theo lộ trình.`):chapterPicker(D,sel,false,redraw));redraw();
+  const pk=h("div",{});const redraw=()=>pk.replaceChildren(weekly?h("p",{class:"small muted"},v.loai==="thang"?`Bài tháng: đề tự rút 60% từ câu hỏi ${monthLabel(v.thang).toLowerCase()}, 40% kiến thức nền.`:`Bài tuần ${v.tuan}: đề tự rút từ tuần ${v.tuan} và các tuần trước theo lộ trình.`):chapterPicker(D,sel,false,redraw));redraw();
   const num=(key,lab,min,max)=>h("label",{class:"field"},lab,h("input",{type:"number",min:String(min),max:String(max),value:v[key]??"",oninput:e=>{v[key]=e.target.value;}}));
   const txt=(key,lab,ph)=>h("label",{class:"field wide"},lab,h("input",{type:"text",value:v[key]||"",placeholder:ph||"",oninput:e=>{v[key]=e.target.value;}}));
   const dtl=(key,lab)=>{const val=v[key]?new Date(new Date(v[key]).getTime()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16):"";
-    return h("label",{class:"field"},lab,h("input",{type:"datetime-local",value:val,disabled:weekly,oninput:e=>{v[key]=e.target.value?new Date(e.target.value).toISOString():null;}}));};
+    return h("label",{class:"field"},lab,h("input",{type:"datetime-local",value:val,disabled:v.loai==="tuan",oninput:e=>{v[key]=e.target.value?new Date(e.target.value).toISOString():null;}}));};
   const sl=(key,lab,opts)=>{const s=h("select",{disabled:weekly&&key==="doi_tuong",onchange:e=>{v[key]=e.target.value;dsBox.hidden=v.doi_tuong!=="chon";}},opts.map(([a,b])=>h("option",{value:a},b)));s.value=v[key]??"";return h("label",{class:"field"},lab,s);};
   const dsBox=h("label",{class:"field wide"},"Mã NV được làm bài (cách nhau dấu phẩy)",h("input",{type:"text",value:(v.ds_nv||[]).join(", "),oninput:e=>{v.ds_nv=e.target.value.split(/[,;\s]+/).filter(Boolean);}}));dsBox.hidden=v.doi_tuong!=="chon";
   back.append(h("div",{class:"cv-modal",role:"dialog","aria-modal":"true","aria-label":"Kỳ thi",style:"max-width:900px"},
@@ -2939,14 +2950,15 @@ function dtExamEditor(D,k){
       h("div",{class:"cvm-grid"},num("so_cau","Số câu trắc nghiệm",0,200),num("so_tu_luan","Số câu tự luận",0,20),
         sl("muc_kho","Mức khó (trắc nghiệm)",[["","Trộn đủ 4 mức"],["1","Dễ"],["2","Vừa"],["3","Khó"],["4","Rất khó"]]),num("thoi_gian","Thời gian (phút)",1,300),
         num("diem_dat","Điểm đạt (%)",0,100),num("so_luot","Số lượt thi",1,10),dtl("mo_luc","Mở lúc (để trống = ngay)"),dtl("han_luc","Hạn (để trống = không giới hạn)"),
-        sl("doi_tuong","Đối tượng",[["tat_ca","Cả bộ phận (công khai)"],["thu_viec","Chỉ nhân viên thử việc"],["chon","Chọn người"]]),num("gioi_han","Giới hạn số người (trống = không)",1,1000),
+        sl("doi_tuong","Đối tượng",[["tat_ca","Cả bộ phận (công khai)"],["thu_viec","Chỉ nhân viên thử việc"],["chinh_thuc","Chỉ nhân viên chính thức"],["chon","Chọn người"]]),num("gioi_han","Giới hạn số người (trống = không)",1,1000),
         sl("xem_dap_an","Cho xem đáp án",[["sau_han","Sau khi hết hạn"],["ngay","Ngay sau khi nộp"]]),
         sl("nghiem_ngat","🛡 Thi nghiêm ngặt",[["true","Bật: toàn màn hình, chặn copy, 3 lần vi phạm tự nộp"],["false","Tắt"]]),sl("trang_thai","Trạng thái",[["mo","Mở cho nhân viên"],["nhap","Nháp (chưa hiện)"]]),dsBox)),
     h("div",{class:"cvm-foot"},h("span",{class:"spacer"}),h("button",{class:"ghost",type:"button",onclick:()=>back.remove()},"Hủy"),h("button",{class:"btn",type:"button",onclick:async()=>{
       if(!String(v.ten||"").trim()){toast("Nhập tên kỳ thi.");return;}
       const p={ten:v.ten,mo_ta:v.mo_ta||"",so_cau:+v.so_cau||0,so_tu_luan:+v.so_tu_luan||0,muc_kho:v.muc_kho||null,thoi_gian:+v.thoi_gian||20,diem_dat:+v.diem_dat||70,so_luot:+v.so_luot||1,
         doi_tuong:v.doi_tuong,ds_nv:v.ds_nv||[],gioi_han:v.gioi_han||null,xem_dap_an:v.xem_dap_an,trang_thai:v.trang_thai,nghiem_ngat:String(v.nghiem_ngat)!=="false"};
-      if(!weekly){p.chuong=[...sel].map(s=>{const [gd,ky]=s.split("|");return {gd,ky};});p.mo_luc=v.mo_luc||null;p.han_luc=v.han_luc||null;}
+      if(!weekly)p.chuong=[...sel].map(s=>{const [gd,ky]=s.split("|");return {gd,ky};});
+      if(v.loai!=="tuan"){p.mo_luc=v.mo_luc||null;p.han_luc=v.han_luc||null;}
       if(isNew)p.bp=D.bp;else p.id=k.id;
       try{await sbRpc("dt_exam_save2",{p});back.remove();toast(isNew?"Đã tạo kỳ thi.":"Đã lưu kỳ thi.");dtExReload();}catch(e){toast(errMsg(e));}}},isNew?"Tạo kỳ thi":"Lưu"))));
   document.body.append(back);}
@@ -2954,6 +2966,15 @@ function dtExamEditor(D,k){
 /* =====================================================================
    🎓 ĐÀO TẠO ĐỢT 3: chi tiết kỳ thi (theo mẫu), thi nghiêm ngặt, báo cáo và xét chuyển chính thức
    ===================================================================== */
+const dtLoaiTen=k=>k.loai==="tuan"?`Tuần ${k.tuan}`:k.loai==="thang"?`Tháng ${+String(k.thang).slice(5)}/${String(k.thang).slice(0,4)}`:"Tự tạo";
+async function dtBell(add){try{const al=(await sbRpc("dt_alerts",{}))||[];const bpn=id=>{const d=S.dt&&S.dt.data;return (((d&&d.bophan)||[]).find(b=>b.id===id)||{}).ten||id;};
+  const to=(bp,tab)=>()=>{S.dtBp=bp;S.dt=null;S.dtMain=tab;S.dtExam=null;go("daotao");};
+  al.forEach(a=>{const B=bpn(a.bp);
+    if(a.loai==="truot")add("dt",`dt-truot-${a.ma}-${a.tuan}`,"🚨","bad",`${a.ten||a.ma} trượt bài tuần ${a.tuan} và ${a.tuan+1} liên tiếp`,`${B} · cần kế hoạch kèm bổ sung.`,to(a.bp,"baocao"));
+    else if(a.loai==="cho_cham")add("dt",`dt-cham-${a.bp}-${a.n}`,"✍️","warn",`${a.n} bài thi chờ chấm tự luận`,B,to(a.bp,"quanly"));
+    else if(a.loai==="cau_cho_duyet")add("dt",`dt-cd-${a.bp}-${a.n}`,"❓","info",`${a.n} câu hỏi chờ duyệt`,B,to(a.bp,"thuvien"));
+    else if(a.loai==="bao_sai")add("dt",`dt-bs-${a.bp}-${a.n}`,"⚠","warn",`${a.n} câu hỏi bị nhân viên báo sai`,B,to(a.bp,"thuvien"));
+    else if(a.loai==="tl_nhap")add("dt",`dt-tl-${a.bp}-${a.n}`,"📚","info",`${a.n} tài liệu chờ duyệt`,B,to(a.bp,"thuvien"));});}catch(e){}}
 const VP_TEN={roi_tab:"Rời tab",thoat_toan_man_hinh:"Thoát toàn màn hình",chuot_phai:"Chuột phải",sao_chep:"Sao chép / dán",in:"In trang",tu_nop_do_vi_pham:"Tự nộp do vi phạm"};
 function dtChapterName(D,gd,ky){if(gd==="thu_viec"){const LT=(D.lotrinh||{})[D.bp]||(D.lotrinh||{})._mau||[];const t=LT.find(x=>"T"+x.tuan===ky)||{};return `${ky} · ${t.ten||"Tuần "+ky.slice(1)}`;}return monthLabel(ky);}
 
@@ -2964,7 +2985,7 @@ function dtExamDetail(D,x){
   let can=false,label="🚀 Bắt đầu làm bài";
   if(x.for_me){if(last&&last.trang_thai==="dang_lam"){can=true;label="▶ Làm tiếp bài đang dở";}
     else if(st!=="sap"&&st!=="ket_thuc"&&left>0){can=true;if(mine.length)label=`🔁 Thi lại (lượt ${mine.length+1}/${k.so_luot})`;}}
-  const chips=k.loai==="tuan"?(k.tuan>=8?["Toàn bộ 8 tuần thử việc"]:[dtChapterName(D,"thu_viec","T"+k.tuan)+" (70%)",`Các tuần trước (30%)`])
+  const chips=k.loai==="thang"?[`Kiến thức mới ${monthLabel(k.thang).toLowerCase()} (60%)`,"Kiến thức nền (40%)"]:k.loai==="tuan"?(k.tuan>=8?["Toàn bộ 8 tuần thử việc"]:[dtChapterName(D,"thu_viec","T"+k.tuan)+" (70%)",`Các tuần trước (30%)`])
     :(k.chuong||[]).map(c=>dtChapterName(D,c.gd,c.ky));
   const rules=[h("li",{},"Mỗi người có một đề riêng được trộn ngẫu nhiên (thứ tự câu và đáp án). Bạn được quay lại các câu trước để rà soát và sửa đáp án."),
     k.nghiem_ngat!==false?h("li",{},"🛡 ",h("strong",{},"Thi nghiêm ngặt:")," bài chạy toàn màn hình; chặn copy/dán/chuột phải/in; rời tab hoặc thoát toàn màn hình 3 lần sẽ tự nộp bài; mọi vi phạm đều được ghi lại cho người phụ trách."):null,
@@ -2972,7 +2993,8 @@ function dtExamDetail(D,x){
     h("li",{},"Bài tự lưu khi bạn chọn đáp án. Hết giờ hệ thống tự nộp."),
     h("li",{},k.xem_dap_an==="ngay"?"Đáp án và giải thích chi tiết hiện ngay sau khi nộp.":"Đáp án và giải thích chi tiết mở khi kỳ thi kết thúc."),
     h("li",{},k.so_luot<=1?"Mỗi kỳ thi chỉ làm một lần, bình tĩnh nha 🧘":`Bạn có ${k.so_luot} lượt thi; điểm cao nhất được tính.`+(k.loai==="tuan"?" Chưa đạt thì học lại và thi lượt sau.":""))];
-  const banner=st==="sap"?`⏰ Kỳ thi mở lúc ${fmtDT(w.mo)}`:st==="ket_thuc"?`🏁 Kỳ thi đã đóng lúc ${fmtDT(w.han)}`:w.han?`⏰ Kỳ thi đóng lúc ${fmtDT(w.han)}`:"⏰ Kỳ thi không giới hạn thời hạn";
+  const retake=x.win&&x.win.thi_lai&&x.for_me;
+  const banner=retake&&st!=="ket_thuc"?`🔁 Bạn chưa đạt bài này, được thi lại tới ${fmtDT(w.han)} (đã cộng thêm 3 ngày đầu tuần sau)`:st==="sap"?`⏰ Kỳ thi mở lúc ${fmtDT(w.mo)}`:st==="ket_thuc"?`🏁 Kỳ thi đã đóng lúc ${fmtDT(w.han)}`:w.han?`⏰ Kỳ thi đóng lúc ${fmtDT(w.han)}`:"⏰ Kỳ thi không giới hạn thời hạn";
   out.append(h("div",{class:"panel dt-detail2"},h("div",{class:"dd-head"},h("h2",{},k.ten),h("span",{class:"chip"},DT_ST[st].join(" "))),
     k.mo_ta?h("p",{class:"muted"},k.mo_ta):null,
     h("div",{class:"dd-stats"},[[k.so_cau+k.so_tu_luan,"câu hỏi"],[k.thoi_gian,"phút"],[x.diem_max!=null?fmtDiem(x.diem_max):"—","điểm tối đa"+(k.so_tu_luan||1?"":"")],
@@ -3049,7 +3071,11 @@ async function dtTake(starter,title){
   document.body.append(back);draw();}
 
 /* ---------- chủ đề cần ôn sau khi xem lại bài ---------- */
-function dtWeakBox(r){const Q=r.cau||[],ta=(r.bai||{}).tra_loi||{};if(!r.xem_dap_an)return null;
+function dtWeakBox(r){const Q=r.cau||[],ta=(r.bai||{}).tra_loi||{};
+  if(Array.isArray(r.chu_de_yeu)){if(!r.chu_de_yeu.length)return null;
+    return h("div",{class:"dt-weak"},h("strong",{},"🎯 Chủ đề cần ôn lại: "),r.chu_de_yeu.map(c=>h("span",{class:"chip warn"},`${c.chu_de||"Chưa ghi chủ đề"}${c.ky?" ("+c.ky+")":""}: sai ${c.sai}`)),
+      r.xem_dap_an?null:h("span",{class:"small muted"},"Đáp án chi tiết sẽ mở khi kỳ thi kết thúc."));}
+  if(!r.xem_dap_an)return null;
   const wrong=Q.filter(q=>q.loai!=="tu_luan"&&String(ta[q.id])!==String(q.dap_an));if(!wrong.length)return null;
   const m=new Map();wrong.forEach(q=>{const k=(q.chu_de||"")+"|"+(q.ky||"");m.set(k,(m.get(k)||0)+1);});
   return h("div",{class:"dt-weak"},h("strong",{},"🎯 Chủ đề cần ôn lại: "),[...m.entries()].sort((a,b)=>b[1]-a[1]).map(([k,n])=>{const [cd,ky]=k.split("|");
@@ -3060,10 +3086,15 @@ function dtReportView(D){
   const out=h("div",{class:"stack"});const per=S.dtRepPer||"all";
   const key=D.bp+"|"+per;
   if(!S.dtRep||S.dtRep.key!==key){if(!S.dtRepL){S.dtRepL=true;const tu=per==="all"?null:new Date(Date.now()-(+per)*864e5).toISOString().slice(0,10);
-      sbRpc("dt_report",{p_bp:D.bp,p_tu:tu}).then(r=>{S.dtRep={key,r};}).catch(e=>{S.dtRep={key,err:errMsg(e)};}).finally(()=>{S.dtRepL=false;render();});}
+      sbRpc("dt_report",{p_bp:D.bp,p_tu:tu}).then(r=>{S.dtRep={key,r};S.dtOv=null;}).catch(e=>{S.dtRep={key,err:errMsg(e)};}).finally(()=>{S.dtRepL=false;render();});}
     out.append(h("p",{class:"muted"},"Đang tổng hợp báo cáo…"));return out;}
   if(S.dtRep.err){out.append(h("p",{class:"banner"},/dt_report|function/.test(S.dtRep.err)?"Chưa có phần báo cáo. Admin chạy file dao_tao_dot3.sql trong Supabase.":S.dtRep.err));return out;}
   const R=S.dtRep.r,NV=R.nhan_vien||[],now=Date.now();
+  if(isAdmin()){if(!S.dtOv&&!S.dtOvL){S.dtOvL=true;sbRpc("dt_overview",{}).then(l=>{S.dtOv=l||[];}).catch(()=>{S.dtOv=[];}).finally(()=>{S.dtOvL=false;render();});}
+    if(S.dtOv&&S.dtOv.length)out.append(h("div",{class:"panel"},h("div",{class:"panel-head"},h("h3",{},"🏢 Tổng quan 4 bộ phận"),h("span",{class:"small muted"},"Bấm vào một bộ phận để xem chi tiết")),
+      h("div",{class:"dt-ov"},S.dtOv.map(o=>h("button",{type:"button",class:"dt-ovc"+(o.id===D.bp?" on":""),style:`--bpc:${o.mau||"#3B82F6"}`,onclick:()=>{if(o.id!==D.bp){S.dtBp=o.id;S.dt=null;S.dtRep=null;S.dtEx=null;render();}}},
+        h("strong",{},o.ten),h("div",{class:"ov-g"},[["Thử việc",o.so_tv],["Chính thức",o.so_ct],["Tài liệu",o.tai_lieu],["Câu hỏi",o.cau_hoi]].map(([a,b])=>h("span",{},h("em",{},a),h("b",{},String(b))))),
+        h("div",{class:"ov-g"},[["Đạt bài tuần",o.bai_tuan?`${o.dat_tuan}/${o.bai_tuan}`:"—"],["Điểm TB",o.tb!=null?fmtDiem(o.tb)+"%":"—"],["Chờ chấm",o.cho_cham],["Chờ xét CT",o.cho_xet]].map(([a,b])=>h("span",{},h("em",{},a),h("b",{class:(a==="Chờ chấm"||a==="Chờ xét CT")&&+b?"warn-t":""},String(b))))))))));}
   const tv=NV.filter(n=>n.thu_viec),ct=NV.filter(n=>!n.thu_viec);
   // tính kết quả thử việc từng người
   const rows=tv.map(n=>{const wk=[];for(let t=1;t<=7;t++){const b=(n.bai||{})["T"+t];const passed=n.tuan!=null&&n.tuan>t;
@@ -3115,14 +3146,14 @@ function dtReportView(D){
         h("tbody",{},CD.filter(c=>c.n>=3).slice(0,10).map(c=>{const p=c.dung/c.n*100;return h("tr",{},h("td",{class:"l"},c.chu_de),h("td",{},c.ky),h("td",{class:"hc "+heat(p)},fmtDiem(p)+"%"),h("td",{},String(c.n)));})))),
       h("p",{class:"hint"},"Gợi ý: đưa các chủ đề dưới 65% vào kế hoạch đào tạo tháng sau, bổ sung tài liệu và câu hỏi cho chương đó."))));
   // nhân viên chính thức và kỳ thi
-  const manual=(R.ky_thi||[]).filter(k=>k.loai==="thu_cong").slice(-6);
+  const manual=(R.ky_thi||[]).filter(k=>k.loai!=="tuan").slice(-6);
   if(ct.length&&manual.length)out.append(h("div",{class:"panel"},h("h3",{},"👥 Nhân viên chính thức: kết quả kỳ thi"),h("div",{class:"scroll"},h("table",{class:"grid"},
     h("thead",{},h("tr",{},h("th",{class:"l"},"Nhân viên"),manual.map(k=>h("th",{title:k.ten},k.ten.length>18?k.ten.slice(0,17)+"…":k.ten)),h("th",{},"TB"))),
     h("tbody",{},ct.map(n=>{const vs=manual.map(k=>{const b=Object.values(n.bai||{}).find(x=>x.ky===k.id);return b&&b.best!=null?b.best:null;});const has=vs.filter(v=>v!=null);
       return h("tr",{},h("td",{class:"l"},h("strong",{},n.ten),h("div",{class:"small muted"},n.ma)),...vs.map((v,i)=>h("td",{class:"hc "+(v==null?"":v>=manual[i].dat?"ok":"bad")},v==null?"·":fmtDiem(v))),
         h("td",{},has.length?h("strong",{},fmtDiem(has.reduce((a,b)=>a+b,0)/has.length)):"—"));}))))));
   out.append(h("div",{class:"panel"},h("h3",{},"📝 Tổng hợp kỳ thi"),h("div",{class:"scroll"},h("table",{class:"grid"},h("thead",{},h("tr",{},["Kỳ thi","Loại","Người làm","Đạt","Tỷ lệ đạt","Điểm TB","Chờ chấm"].map((t,i)=>h("th",{class:i?"":"l"},t)))),
-    h("tbody",{},(R.ky_thi||[]).filter(k=>k.nguoi).map(k=>h("tr",{},h("td",{class:"l"},k.ten),h("td",{},k.loai==="tuan"?`Tuần ${k.tuan}`:"Tự tạo"),h("td",{},String(k.nguoi)),h("td",{},String(k.nguoi_dat)),
+    h("tbody",{},(R.ky_thi||[]).filter(k=>k.nguoi).map(k=>h("tr",{},h("td",{class:"l"},k.ten),h("td",{},dtLoaiTen(k)),h("td",{},String(k.nguoi)),h("td",{},String(k.nguoi_dat)),
       h("td",{class:"hc "+(k.nguoi?(k.nguoi_dat/k.nguoi>=.8?"ok":k.nguoi_dat/k.nguoi<.5?"bad":"warn"):"")},k.nguoi?fmtDiem(k.nguoi_dat/k.nguoi*100)+"%":"—"),
       h("td",{},k.tb!=null?fmtDiem(k.tb)+"%":"—"),h("td",{class:k.cho_cham?"tb bad":""},String(k.cho_cham)))))))));
   return out;}
@@ -3156,7 +3187,7 @@ function dtReportExcel(D,rows,R,deXuat){if(!window.XLSX){toast("Không tải đ�
   const s1=[[`HỒ SƠ XÉT CHUYỂN CHÍNH THỨC · ${bp} · ${new Date().toLocaleDateString("vi-VN")}`],[],["Mã NV","Họ tên","Tuần","T1","T2","T3","T4","T5","T6","T7","Bài tổng hợp","TB bài tuần","Điểm người kèm","Nhận xét người kèm","Điểm xét","Đề xuất","Phê duyệt","Người duyệt","Ghi chú"]];
   rows.forEach(r=>{const x=r.n.xet||{};s1.push([r.n.ma,r.n.ten,r.n.tuan,...r.wk.map(w=>w.v==null?null:r1(w.v)),r.th==null?null:r1(r.th),r1(r.avg),r.kem,x.nhan_xet||"",r1(r.xet),deXuat(r.xet)[0],KL[x.ket_luan]||"",x.phe_duyet_boi||"",x.ghi_chu_duyet||""]);});
   const s2=[["Giai đoạn","Chương","Chủ đề","Lượt trả lời","Lượt đúng","% đúng","Số người"]];(R.chu_de||[]).forEach(c=>s2.push([c.giai_doan==="thu_viec"?"Thử việc":"Chính thức",c.ky,c.chu_de,c.n,c.dung,r1(c.dung/c.n*100),c.nguoi]));
-  const s3=[["Kỳ thi","Loại","Người làm","Người đạt","Tỷ lệ đạt (%)","Điểm TB (%)","Chờ chấm"]];(R.ky_thi||[]).forEach(k=>s3.push([k.ten,k.loai==="tuan"?"Tuần "+k.tuan:"Tự tạo",k.nguoi,k.nguoi_dat,k.nguoi?r1(k.nguoi_dat/k.nguoi*100):null,k.tb,k.cho_cham]));
+  const s3=[["Kỳ thi","Loại","Người làm","Người đạt","Tỷ lệ đạt (%)","Điểm TB (%)","Chờ chấm"]];(R.ky_thi||[]).forEach(k=>s3.push([k.ten,dtLoaiTen(k),k.nguoi,k.nguoi_dat,k.nguoi?r1(k.nguoi_dat/k.nguoi*100):null,k.tb,k.cho_cham]));
   const wb=XLSX.utils.book_new();const a=XLSX.utils.aoa_to_sheet(s1);a["!cols"]=[{wch:9},{wch:24},{wch:6},...Array(8).fill({wch:7}),{wch:9},{wch:9},{wch:36},{wch:9},{wch:16},{wch:12},{wch:16},{wch:28}];
   XLSX.utils.book_append_sheet(wb,a,"Xet chinh thuc");const b=XLSX.utils.aoa_to_sheet(s2);b["!cols"]=[{wch:11},{wch:9},{wch:30},{wch:11},{wch:10},{wch:8},{wch:9}];XLSX.utils.book_append_sheet(wb,b,"Chu de yeu");
   const c=XLSX.utils.aoa_to_sheet(s3);c["!cols"]=[{wch:40},{wch:10},{wch:10},{wch:10},{wch:12},{wch:11},{wch:9}];XLSX.utils.book_append_sheet(wb,c,"Ky thi");
