@@ -1881,8 +1881,7 @@ const HELP=[
  {id:"giaodien",ic:"🧭",t:"Làm quen giao diện",r:ALL,b:[
   ["ul",["**Menu trái** (điện thoại: thanh dưới đáy) dẫn tới các mục. Nút xanh **＋ Nhập KPI tháng này** luôn ở trên cùng.",
    "**Lời chào** đổi theo buổi sáng, trưa, chiều, tối. Đúng ngày sinh nhật của ai, đầu trang có lời chúc 🎂.",
-   "Ô **thời tiết** ở góc trên (ví dụ ☁️ Hà Nội 24°C) tự cập nhật mỗi 30 phút theo khu vực của bạn (mặc định Hà Nội).","Nút hiệu ứng ở góc trên: chọn **Tự động theo thời tiết** (nắng, nắng nhẹ có mây, mây trôi, sương mù, mưa phùn, mưa nhẹ/vừa/to, dông, tuyết, đêm sao; dưới 15°C rắc thêm tuyết nhẹ) hoặc tự chọn một hiệu ứng, hoặc Tắt.",
-   "Chuông **🔔** ở góc trên: nhắc nhập KPI, việc sắp đến hạn hoặc quá hạn, tài khoản chờ duyệt, sao lưu, và **thông báo chung** do Admin đăng. Số đỏ là số mục chưa xem; bấm từng mục để đi thẳng tới chỗ cần xử lý. Trong **⚙ Tùy chỉnh** có thể tắt từng nhóm và bật **thông báo bật lên của trình duyệt**.",
+   "Ô **thời tiết** ở góc trên (ví dụ ☁️ Hà Nội 24°C) tự cập nhật mỗi 30 phút theo khu vực của bạn (mặc định Hà Nội).",   "Chuông **🔔** ở góc trên: nhắc nhập KPI, việc sắp đến hạn hoặc quá hạn, tài khoản chờ duyệt, sao lưu, và **thông báo chung** do Admin đăng. Số đỏ là số mục chưa xem; bấm từng mục để đi thẳng tới chỗ cần xử lý. Trong **⚙ Tùy chỉnh** có thể tắt từng nhóm và bật **thông báo bật lên của trình duyệt**.",
    "Chấm xanh **Cập nhật** ở góc dưới menu: web tự làm mới mỗi 30 giây, bấm **Làm mới** để cập nhật ngay."]]]},
  {id:"nhapkpi",ic:"✏️",t:"Nhập KPI tháng",r:ALL,b:[
   ["p","Mỗi người mỗi tháng có 1 dòng: số lượng từng dịch vụ, ngày nghỉ, giờ trực. Web tự tính phần còn lại."],
@@ -3327,7 +3326,7 @@ async function loadWeather(){
 function wxIcon(w){if(!w||w.code==null||isNaN(w.code))return "🌡️";const c=w.code;return c===0?(w.day?"☀️":"🌙"):c<=2?(w.day?"🌤️":"☁️"):c===3?"☁️":c===45||c===48?"🌫️":
   c>=95?"⛈️":((c>=71&&c<=77)||c===85||c===86)?"🌨️":c>=51&&c<=57?"🌦️":"🌧️";}
 function wxChip(){const btn=document.querySelector(".snow-tg");if(!btn||!S.wx)return;let el=document.querySelector(".wx-chip");
-  if(!el){el=h("button",{type:"button",class:"wx-chip","aria-label":"Thời tiết hiện tại",onclick:()=>fxMenu(btn)});btn.before(el);}
+  if(!el){el=h("span",{class:"wx-chip",role:"status","aria-label":"Thời tiết hiện tại"});btn.before(el);}
   const t=new Date(S.wx.at||Date.now());
   el.replaceChildren(h("span",{class:"wx-ic"},wxIcon(S.wx)),h("span",{class:"wx-city"},S.wx.kv),S.wx.temp!=null?h("strong",{},Math.round(S.wx.temp)+"°C"):h("span",{class:"wx-city"},"–"));
   el.title=`${S.wx.kv}: ${S.wx.desc||""}${S.wx.wind?`, gió ${Math.round(S.wx.wind)} km/h`:""}. Cập nhật lúc ${pad(t.getHours())}:${pad(t.getMinutes())}, tự kiểm tra mỗi 30 phút.`;}
@@ -3347,8 +3346,8 @@ function fxMenu(btn){const old=document.querySelector(".fx-menu");if(old){old.re
 async function init(){
   const v=(location.hash||"").slice(1);if(VIEWS.some(x=>x[0]===v))S.view=v;
   document.getElementById("cta").addEventListener("click",()=>{S.month=thisMonth();S.ent=null;S.nhapMode="tay";go("nhap");});
-  document.querySelectorAll(".snow-tg").forEach(b=>b.addEventListener("click",()=>fxMenu(b)));
-  setFx(fxPref(),false);
+  
+  FXP="off";   // đã bỏ hiệu ứng nền, chỉ giữ ô nhiệt độ
   loadWeather();setInterval(()=>loadWeather(),30*60e3);
   setInterval(()=>{if(S.authMode&&S.me&&!S.gate)bellCompute().catch(()=>{});},5*60e3);
   setInterval(()=>{const el=document.getElementById("greet");if(!el)return;const g=greetInfo();
