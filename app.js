@@ -328,7 +328,7 @@ function errMsg(e){
   if(/can_ly_do/.test(raw))return "Cần ghi lý do khi mở lại tháng đã chốt.";
   {const M={ky_thi_chua_mo:"Kỳ thi chưa tới giờ mở.",ky_thi_da_dong:"Kỳ thi đã hết hạn.",het_luot_thi:"Bạn đã dùng hết lượt thi.",ky_thi_du_nguoi:"Kỳ thi đã đủ số người tham gia.",
     chua_du_cau_hoi:"Chưa có đủ câu hỏi đã duyệt cho đề này.",khong_duoc_lam_bai:"Bạn không thuộc đối tượng của kỳ thi này.",chuong_chua_mo:"Có chương chưa mở cho bạn.",
-    chua_chon_chuong:"Chọn ít nhất 1 chương.",thieu_ten_ky_thi:"Nhập tên kỳ thi.",ky_thi_chua_co_cau:"Kỳ thi cần ít nhất 1 câu.",diem_vuot_toi_da:"Điểm chấm vượt quá điểm tối đa của câu.",
+    chua_chon_chuong:"Chọn ít nhất 1 chương.",chua_co_bo_phan_dao_tao:"Tài khoản chưa thuộc bộ phận đào tạo nào. Nhờ Admin gắn phòng ban của bạn vào một bộ phận (Đào tạo → Thiết lập).",thieu_ten_ky_thi:"Nhập tên kỳ thi.",ky_thi_chua_co_cau:"Kỳ thi cần ít nhất 1 câu.",diem_vuot_toi_da:"Điểm chấm vượt quá điểm tối đa của câu.",
     chua_cham_du_cau:"Chấm đủ điểm cho tất cả câu tự luận.",diem_kem_0_100:"Điểm người kèm từ 0 đến 100.",da_co_bai_thang:"Tháng này đã có bài kiểm tra tháng.",ket_luan_khong_hop_le:"Kết luận không hợp lệ.",bai_chua_nop:"Bài chưa nộp.",ky_thi_da_co_bai_lam:"Kỳ thi đã có người làm, chỉ Trưởng bộ phận hoặc Admin được xóa."};
    for(const [k,m] of Object.entries(M))if(raw.includes(k))return m;}
   if(/khong_co_quyen_dao_tao/.test(raw))return "Bạn không phụ trách đào tạo của bộ phận này.";
@@ -356,6 +356,7 @@ function errMsg(e){
   if(/function public\.kpi_set_my_scope|kpi_set_my_scope.*does not exist|Could not find the function public\.kpi_set_my_scope/i.test(raw))return "Cơ sở dữ liệu chưa có chức năng này. Admin chạy file quan_ly_tu_chon_phong.sql trong Supabase.";
   if(e&&(e.code==="login_required"||e.code==="session_expired")){setTimeout(()=>{S.gate="login";S.authUI={msg:"Phiên đăng nhập đã hết hạn. Đăng nhập lại nhé."};render();},1500);return "Phiên đăng nhập đã hết hạn.";}
   if(e&&e.code==="blocked")return "Tài khoản chưa được duyệt hoặc đã bị khóa.";
+  if(S.view==="daotao"&&(/khong_co_quyen(?![_a-z])/.test(raw)||(e&&e.code==="khong_co_quyen"&&!/khong_co_quyen_/.test(raw))))return "Bạn không có quyền thực hiện thao tác này trong mục Đào tạo.";
   if(e&&e.code==="khong_co_quyen")return "Tài khoản này chưa được cấp quyền nhập số liệu.";
   if(e&&e.code==="chi_quan_ly")return "Chỉ quản lý mới làm được việc này.";
   if(e&&e.code==="last_admin")return "Phải còn ít nhất một quản lý. Hãy cấp quyền quản lý cho người khác trước.";if(e&&e.code==="pin_cancel")return "Đã hủy, số liệu chưa được lưu.";
@@ -2511,7 +2512,7 @@ function dtWeekPanel(D,gd,K,P){
         P.canEdit?h("button",{class:"ghost",type:"button",onclick:()=>dtImport(D,gd,K.ky,docs)},"📥 Nhập câu hỏi"):null,
         P.canEdit&&(wait.length||bad.length)?h("button",{class:"ghost",type:"button",onclick:()=>dtReview(D,qs)},`Duyệt câu hỏi (${wait.length+bad.length})`):null,
         P.canEdit&&ok.length?h("button",{class:"ghost",type:"button",onclick:()=>dtReview(D,qs,true)},"Xem ngân hàng"):null,
-        (()=>{const na=ok.filter(q=>q.loai!=="tu_luan").length;return h("button",{class:"btn",type:"button",disabled:!na,onclick:()=>dtTake(()=>sbRpc("dt_pr_create",{p:{chuong:[{gd,ky:K.ky}],so_cau:Math.min(na,30),thoi_gian:Math.max(10,Math.min(na,30)),ten:"Ôn tập "+K.ten}}),"Ôn tập "+K.ten)},`▶ Ôn tập (${na} câu)`);})())),
+        (()=>{const na=ok.filter(q=>q.loai!=="tu_luan").length;return h("button",{class:"btn",type:"button",disabled:!na,onclick:()=>dtTake(()=>sbRpc("dt_pr_create",{p:{bp:D.bp,chuong:[{gd,ky:K.ky}],so_cau:Math.min(na,30),thoi_gian:Math.max(10,Math.min(na,30)),ten:"Ôn tập "+K.ten}}),"Ôn tập "+K.ten)},`▶ Ôn tập (${na} câu)`);})())),
     h("div",{class:"dt-qstats"},[[ok.length,"câu đã duyệt"],...(P.canEdit?[[wait.length,"câu chờ duyệt"],[bad.length,"câu bị báo sai"]]:[]),[ok.filter(q=>q.loai==="tinh_huong").length,"câu tình huống"],
       ...(!P.canEdit?[[ok.filter(q=>D.ontap[q.id]&&D.ontap[q.id].cuoi_dung).length,"câu bạn đã làm đúng"]]:[])]
       .map(([n,l])=>h("div",{},h("strong",{},String(n)),h("span",{},l)))),
@@ -2896,7 +2897,7 @@ function dtPracticeView(D){
     h("div",{class:"dt-prform"},inp("so_cau","Số câu"),inp("thoi_gian","Thời gian (phút)"),h("label",{class:"field"},"Mức khó",kho),inp("ten","Tên kỳ ôn tập","text"),
       h("button",{class:"btn dt-go",type:"button",onclick:()=>{const ch=[...S.prSel].map(s=>{const [gd,ky]=s.split("|");return {gd,ky};});
         if(!ch.length){toast("Chọn ít nhất 1 chương.");return;}
-        dtTake(()=>sbRpc("dt_pr_create",{p:{chuong:ch,so_cau:+f.so_cau||10,thoi_gian:+f.thoi_gian||12,muc_kho:f.muc_kho||null,ten:f.ten||""}}),f.ten||"Ôn tập");}},"✨ Tạo kỳ ôn tập"))));
+        dtTake(()=>sbRpc("dt_pr_create",{p:{bp:D.bp,chuong:ch,so_cau:+f.so_cau||10,thoi_gian:+f.thoi_gian||12,muc_kho:f.muc_kho||null,ten:f.ten||""}}),f.ten||"Ôn tập");}},"✨ Tạo kỳ ôn tập"))));
   if(!S.dtPr){out.append(h("p",{class:"muted"},"Đang tải lịch sử ôn tập…"));return out;}
   S.dtPr.forEach(b=>{const p=b.trang_thai==="da_cham"?pctOf(b.tong_diem,b.diem_toi_da):null;
     out.append(h("div",{class:"panel dt-prh"},h("h3",{},b.ten+(b.lan>1?` (lần ${b.lan})`:"")),
