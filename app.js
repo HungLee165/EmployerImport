@@ -339,6 +339,7 @@ function errMsg(e){
   if(/thieu_noi_dung_cau_hoi/.test(raw))return "Có câu hỏi bị trống nội dung.";
   if(/Bucket not found/i.test(raw))return "Chưa có nơi lưu tài liệu. Admin chạy file dao_tao.sql trong Supabase.";
   if(/exceeded the maximum allowed size|Payload too large/i.test(raw))return "File lớn hơn 50 MB. Với video dài, hãy dán đường dẫn YouTube hoặc Drive.";
+  if(/khong_phai_tai_khoan_bi_tu_choi/.test(raw))return "Tài khoản này do Admin khóa (không phải bị từ chối lúc đăng ký). Nhờ Admin mở trong mục Tài khoản.";
   if(/nhan_vien_chi_xem/.test(raw))return "Tài khoản Nhân viên chỉ xem được số liệu. Quản lý phòng bạn sẽ nhập KPI giúp.";
   if(/ma_nv_khong_thuoc_phong/.test(raw))return "Mã NV này không thuộc phòng bạn. Nhờ Admin kiểm tra.";
   if(/thieu_ma_nv/.test(raw))return "Người này chưa khai Mã NV.";
@@ -1512,7 +1513,7 @@ function viewAccounts(){
           return h("td",{class:"c"},h("span",{class:"perm-v "+({"-":"no"}[k]||k)},lab),note?h("div",{class:"perm-note"},note):null);})))))),
     h("p",{class:"hint",style:"margin-top:10px"},"Mỗi tài khoản cần gắn đúng Mã NV. Quản lý tự chọn được phòng phụ trách của mình (mục Tài khoản), Admin cũng có thể chọn giúp ở bảng dưới. Mọi lần đổi đều ghi vào Nhật ký đổi quyền cuối trang. Người mới đăng ký hiện ở dòng màu vàng.")));
   if(S.membersErr)out.append(h("p",{class:"banner"},S.membersErr));
-  {const pp=pendingPanel();if(pp&&(!S.pend||S.pend.length||S.pendErr))out.append(pp);}
+  {const pp=pendingPanel();if(pp&&(!S.pend||S.pend.length||S.pendErr||(S.rej&&S.rej.length)))out.append(pp);}
   if(!S.members){out.append(h("p",{class:"muted"},"Đang tải danh sách…"));return out;}
   const used=new Map(S.members.filter(m=>m.ma_nv).map(m=>[fold(m.ma_nv),m.id]));
   const nvOpts=()=>[h("option",{value:""},"(chưa gắn)"),...S.nv.map(n=>h("option",{value:n.ma},`${n.ma}, ${n.ten}`))];
@@ -1875,6 +1876,7 @@ const HELP=[
     "**Điểm xét** = 40% trung bình bài tuần + 30% bài tổng hợp tuần 8 + 30% điểm người kèm. Bài tuần quá hạn không làm tính 0%.",
     "Đề xuất: **≥ 75** ký hợp đồng · **65–74** gia hạn kèm · **< 65** không đạt. Người kèm bấm **📝 Kèm** để nhập điểm và nhận xét; **Admin** bấm **✅ Duyệt** để phê duyệt.",
     "Bấm **⬇ Xuất hồ sơ Excel** để lưu hồ sơ đào tạo (xét chính thức, chủ đề yếu, kỳ thi)."]],
+  ["p","**Bảo vệ tài liệu:** nhân viên mở **PDF** hoặc **ảnh** sẽ thấy **họ tên, Mã NV và giờ xem** đóng dấu mờ trên từng trang. Link mở file chỉ có hiệu lực ngắn (5 phút; video 1 giờ). Word, PowerPoint không đóng dấu được; nên chuyển sang PDF nếu tài liệu nhạy cảm."],
   ["tip","Tài liệu chuyển **Hết hiệu lực** thì các câu hỏi lấy từ tài liệu đó tự về Chờ duyệt để rà soát. File tải lên tối đa 50 MB; video dài nên dán đường dẫn YouTube hoặc Drive."]]},
  {id:"phanquyen",ic:"🛡️",t:"Phân quyền",r:ALL,b:[
   ["p","Có 3 vai trò. Quyền được kiểm tra ngay trên máy chủ, nên không ai sửa được dữ liệu ngoài phạm vi của mình."],
@@ -2404,7 +2406,7 @@ function viewCvToi(){
   return out;}
 
 /* ---------- duyệt người đăng ký (Admin: mọi phòng; Quản lý: phòng mình) ---------- */
-function pendingPanel(){
+function pendingPanelBase(){
   if(!S.pend&&!S.pendLoading){S.pendLoading=true;
     sbRpc("kpi_pending_list",{}).then(l=>{S.pend=l||[];S.pendErr=null;}).catch(e=>{S.pend=[];S.pendErr=errMsg(e);})
       .finally(()=>{S.pendLoading=false;if(S.view==="taikhoan")render();});}
@@ -2412,8 +2414,8 @@ function pendingPanel(){
   if(S.pendErr&&/kpi_pending_list|function/.test(S.pendErr))return h("p",{class:"banner"},"Chưa có chức năng duyệt theo phòng. Admin chạy file cong_nhan_vien.sql trong Supabase.");
   const adm=isAdmin();const list=S.pend;
   const act=async(m,ok)=>{
-    if(!ok&&!confirm(`Từ chối tài khoản ${m.email}? Tài khoản sẽ bị khóa.`))return;
-    try{S.busy=true;await sbRpc("kpi_duyet_nv",{p_user:m.id,p_ok:ok});S.pend=null;S.members=null;await loadRemote();
+    if(!ok&&!confirm(`Từ chối tài khoản ${m.email}? Tài khoản sẽ bị khóa (nếu nhầm, mở lại được ở mục “Đã từ chối”).`))return;
+    try{S.busy=true;await sbRpc("kpi_duyet_nv",{p_user:m.id,p_ok:ok});S.pend=null;S.rej=null;S.members=null;await loadRemote();
       toast(ok?`Đã duyệt ${m.ho_ten||m.email}.`:`Đã từ chối ${m.email}.`);render();}catch(e){toast(errMsg(e));}finally{S.busy=false;}};
   return h("div",{class:"panel pend-panel"},h("div",{class:"panel-head"},h("h3",{},`👤 Người đăng ký chờ duyệt${adm?"":" vào phòng bạn"}`),h("span",{class:"chip "+(list.length?"warn":"ok")},list.length?`${list.length} người`:"Không có ai")),
     !list.length?h("p",{class:"small muted"},"Khi có người đăng ký chọn "+(adm?"một phòng ban":"phòng của bạn")+", họ sẽ hiện ở đây để bạn kiểm tra Mã NV và duyệt."):
@@ -2493,10 +2495,10 @@ function dtWeekPanel(D,gd,K,P){
   // tài liệu
   box.append(h("div",{class:"panel"},h("div",{class:"panel-head"},h("h3",{},"📚 Tài liệu ",h("span",{class:"small muted"},`${docs.length} tài liệu`)),
       P.canEdit?h("button",{class:"btn",type:"button",onclick:()=>dtDocEditor(D,gd,K.ky)},"＋ Thêm tài liệu"):null),
-    !docs.length?h("p",{class:"muted"},P.canEdit?"Chưa có tài liệu. Thêm file PDF, Word, PowerPoint, ảnh, video (tối đa 50 MB), hoặc dán đường dẫn Google Drive, SharePoint, YouTube.":"Chưa có tài liệu cho phần này."):
+    !docs.length?h("p",{class:"muted"},P.canEdit?"Chưa có tài liệu. Thêm file PDF, Word, PowerPoint, ảnh, video (tối đa 50 MB), hoặc dán đường dẫn Google Drive, SharePoint, YouTube. Nhân viên mở PDF và ảnh sẽ thấy tên mình đóng dấu trên tài liệu; nên chuyển Word, PowerPoint sang PDF nếu cần đóng dấu.":"Chưa có tài liệu cho phần này."):
     h("div",{class:"dt-docs"},docs.map(d=>{const st=DT_TT[d.trang_thai]||["",""];
       return h("div",{class:"dt-doc"},h("span",{class:"dd-ic"},d.loai==="link"?"🔗":/pdf/.test(d.mime)?"📕":/word|docx?$/.test(d.mime+d.ten_file)?"📘":/sheet|xlsx?$/.test(d.mime+d.ten_file)?"📗":/presentation|pptx?$/.test(d.mime+d.ten_file)?"📙":/video/.test(d.mime)?"🎬":/image/.test(d.mime)?"🖼️":"📄"),
-        h("div",{class:"dd-main"},h("button",{class:"linkish dd-name",type:"button",onclick:async()=>{try{if(d.loai==="link")window.open(d.duong_dan,"_blank","noopener");else await stOpen(d.duong_dan);}catch(e){toast(errMsg(e));}}},d.ten),
+        h("div",{class:"dd-main"},h("button",{class:"linkish dd-name",type:"button",onclick:()=>dtOpenDoc(d,D)},d.ten),
           h("div",{class:"small muted"},[d.chu_de,d.loai==="file"?`${d.ten_file} · ${fmtBytes(d.kich_thuoc)}`:"Đường dẫn ngoài",d.phien_ban>1?`phiên bản ${d.phien_ban}`:"",`${d.tao_boi}`].filter(Boolean).join(" · ")),
           d.ghi_chu?h("div",{class:"small"},d.ghi_chu):null),
         P.canEdit?h("span",{class:"chip "+st[1]},st[0]):null,
@@ -2748,6 +2750,46 @@ function xepLoai(p){return p==null?["Chưa có","",""]:p>=90?["Xuất sắc","�
 const pctOf=(a,b)=>a==null||!b?null:a/b*100;
 const fmtDiem=n=>n==null?"—":(Math.round(n*10)/10).toLocaleString("vi-VN");
 function xlChip(p){const [l,ic,c]=xepLoai(p);return h("span",{class:"chip "+c},`${ic} ${l}`);}
+
+
+/* ---------- mở tài liệu: link ngắn hạn, đóng dấu tên người xem cho PDF và ảnh ---------- */
+async function stSign(path,sec){const j=await stCall("POST","object/sign/dao-tao/"+stPath(path),JSON.stringify({expiresIn:sec}),{"Content-Type":"application/json"});
+  const u=j.signedURL||j.signedUrl;return /^https?:/.test(u)?u:SB_URL+"/storage/v1"+u;}
+const unaccent=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").replace(/Đ/g,"D");
+function wmText(){const me=S.me||{};const n=(me.ma_nv&&nvByMa(me.ma_nv))||{};const t=new Date();
+  const ts=`${String(t.getDate()).padStart(2,"0")}/${String(t.getMonth()+1).padStart(2,"0")}/${t.getFullYear()} ${String(t.getHours()).padStart(2,"0")}:${String(t.getMinutes()).padStart(2,"0")}`;
+  return {raw:`${n.ten||me.ho_ten||me.email||""} · ${me.ma_nv||me.email||""} · ${ts}`,ascii:unaccent(`${n.ten||me.ho_ten||me.email||""} - ${me.ma_nv||me.email||""} - ${ts}`)};}
+let pdfLibP=null;
+function loadPdfLib(){return pdfLibP||(pdfLibP=new Promise((res,rej)=>{if(window.PDFLib)return res(window.PDFLib);
+  const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js";
+  s.onload=()=>window.PDFLib?res(window.PDFLib):rej({message:"Không tải được công cụ đóng dấu."});s.onerror=()=>{pdfLibP=null;rej({message:"Không tải được công cụ đóng dấu. Kiểm tra mạng rồi thử lại."});};document.head.append(s);}));}
+async function wmPdf(buf){const L=await loadPdfLib();const pdf=await L.PDFDocument.load(buf,{ignoreEncryption:true});
+  const font=await pdf.embedFont(L.StandardFonts.HelveticaBold);const t=wmText().ascii;const foot="EasySupport - Tai lieu noi bo - Nguoi xem: "+t;
+  for(const pg of pdf.getPages()){const {width:w,height:h}=pg.getSize();const diag=Math.sqrt(w*w+h*h);
+    const size=Math.max(9,Math.min(26,(diag*0.5)/font.widthOfTextAtSize(t,1)));const ang=Math.atan2(h,w);const off=Math.min(w,h)*0.26;
+    for(let i=-1;i<=1;i++){const cx=w/2+i*Math.sin(ang)*off,cy=h/2-i*Math.cos(ang)*off;const half=font.widthOfTextAtSize(t,size)/2;
+      pg.drawText(t,{x:cx-half*Math.cos(ang),y:cy-half*Math.sin(ang),size,font,color:L.rgb(0.72,0.12,0.12),opacity:0.17,rotate:L.radians(ang)});}
+    const fs=Math.min(8,(w-24)/font.widthOfTextAtSize(foot,1));pg.drawText(foot,{x:12,y:10,size:fs,font,color:L.rgb(0.35,0.35,0.35),opacity:0.85});}
+  return new Blob([await pdf.save()],{type:"application/pdf"});}
+async function wmImg(buf,mime){const bmp=await createImageBitmap(new Blob([buf],{type:mime}));const c=document.createElement("canvas");c.width=bmp.width;c.height=bmp.height;
+  const g=c.getContext("2d");g.drawImage(bmp,0,0);const t=wmText().raw;const size=Math.max(14,Math.round(Math.min(c.width,c.height)/22));
+  g.font=`700 ${size}px "Be Vietnam Pro", Arial, sans-serif`;g.fillStyle="rgba(185,30,30,.2)";g.textAlign="center";
+  g.save();g.translate(c.width/2,c.height/2);g.rotate(-Math.atan2(c.height,c.width));const step=size*4;
+  for(let y=-c.height;y<=c.height;y+=step)g.fillText(t,0,y);g.restore();
+  g.font=`600 ${Math.max(10,Math.round(size*.45))}px Arial, sans-serif`;g.fillStyle="rgba(60,60,60,.85)";g.textAlign="left";g.fillText("EasySupport · Tài liệu nội bộ · Người xem: "+t,10,c.height-10);
+  return await new Promise(r=>c.toBlob(r,"image/png"));}
+async function dtOpenDoc(d,D){
+  if(d.loai==="link"){window.open(d.duong_dan,"_blank","noopener");return;}
+  const name=(d.ten_file||"")+" "+(d.mime||"");const isPdf=/pdf/i.test(name),isImg=/^image\//.test(d.mime||""),isVid=/^video\//.test(d.mime||"");
+  const editor=!!(D&&D.role);const wm=(isPdf||isImg)&&!editor;
+  const w=window.open("","_blank");
+  if(w){try{w.document.title="Đang mở tài liệu…";w.document.body.innerHTML='<p style="font-family:Arial,sans-serif;padding:24px;color:#334">Đang chuẩn bị tài liệu…</p>';}catch(e){}}
+  try{
+    if(!wm){const u=await stSign(d.duong_dan,isVid?3600:300);if(w)w.location.href=u;else window.open(u,"_blank");return;}
+    const u=await stSign(d.duong_dan,60);const r=await fetch(u);if(!r.ok)throw {message:`Không tải được tài liệu (mã ${r.status}).`};
+    const blob=isPdf?await wmPdf(await r.arrayBuffer()):await wmImg(await r.arrayBuffer(),d.mime);const url=URL.createObjectURL(blob);
+    if(w)w.location.href=url;else window.open(url,"_blank");setTimeout(()=>URL.revokeObjectURL(url),30*60*1000);}
+  catch(e){if(w)w.close();toast(e&&e.message&&!e.code?e.message:errMsg(e));}}
 
 function viewDaoTao(){
   const out=h("div",{class:"stack"});
@@ -3194,6 +3236,20 @@ function dtReportExcel(D,rows,R,deXuat){if(!window.XLSX){toast("Không tải đ�
   const c=XLSX.utils.aoa_to_sheet(s3);c["!cols"]=[{wch:40},{wch:10},{wch:10},{wch:10},{wch:12},{wch:11},{wch:9}];XLSX.utils.book_append_sheet(wb,c,"Ky thi");
   saveFile(`Ho_so_dao_tao_${bp.replace(/\s+/g,"_")}_${todayISO()}.xlsx`,XLSX.write(wb,{bookType:"xlsx",type:"array"}),"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");}
 
+/* ---------- tài khoản đã từ chối: mở lại về Chờ duyệt ---------- */
+function rejectedSection(){
+  if(!S.rej&&!S.rejLoading){S.rejLoading=true;sbRpc("kpi_tu_choi_list",{}).then(l=>{S.rej=l||[];}).catch(()=>{S.rej=[];}).finally(()=>{S.rejLoading=false;if(S.view==="taikhoan")render();});}
+  const L=S.rej||[];if(!L.length)return null;
+  const det=h("details",{class:"rej-box"},h("summary",{},`🚫 Đã từ chối (${L.length}): bấm để xem và mở lại nếu từ chối nhầm`),
+    h("div",{class:"pend-list"},L.map(m=>h("div",{class:"pend-item"},avatar(m.ho_ten||m.email),
+      h("div",{class:"pi-main"},h("div",{},h("strong",{},m.ho_ten||"(chưa ghi tên)"),h("span",{class:"small muted"}," · "+m.email)),
+        h("div",{class:"small muted"},`Đăng ký vào ${pbName(m.pb_dang_ky)||"(không chọn phòng)"} · Mã NV ${m.ma_nv_dang_ky||"—"} · bị từ chối lúc ${new Date(m.luc).toLocaleString("vi-VN",{hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"})}${m.boi?" bởi "+m.boi:""}`)),
+      h("div",{class:"pi-acts"},h("button",{class:"ghost",type:"button",onclick:async()=>{
+        if(!confirm(`Mở lại tài khoản ${m.email}? Tài khoản sẽ về Chờ duyệt để bạn duyệt lại.`))return;
+        try{S.busy=true;await sbRpc("kpi_mo_lai",{p_user:m.id});S.rej=null;S.pend=null;S.members=null;await loadRemote();toast(`Đã mở lại ${m.ho_ten||m.email}, tài khoản đang Chờ duyệt.`);render();}
+        catch(e){toast(errMsg(e));}finally{S.busy=false;}}},"↩ Mở lại"))))));
+  return det;}
+function pendingPanel(){const p=pendingPanelBase();if(p&&p.classList&&p.classList.contains("pend-panel")){const r=rejectedSection();if(r)p.append(r);}return p;}
 /* ---------- lời chào theo buổi ---------- */
 function greetInfo(d){d=d||new Date();const m=d.getHours()*60+d.getMinutes(),wd=d.getDay(),dd=d.getDate(),mm=d.getMonth()+1;
   const p=m>=300&&m<660?"morning":m>=660&&m<810?"noon":m>=810&&m<1080?"afternoon":m>=1080&&m<1320?"evening":"night";
