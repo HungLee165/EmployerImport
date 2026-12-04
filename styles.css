@@ -1073,3 +1073,5 @@ td.hc.mid{background:color-mix(in srgb,#FACC15 18%,transparent)}
 .ov-g span{display:flex;flex-direction:column}
 .ov-g em{font-style:normal;font-size:11px;color:var(--muted)}
 .ov-g b{font-size:15px}
+
+.btn.danger-btn{background:var(--bad);border-color:var(--bad);color:#fff}

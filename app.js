@@ -1420,7 +1420,9 @@ function renderNav(){
   const e=document.getElementById("eyebrow");if(e)e.textContent=longDate(todayISO());
   document.title=(TITLES[S.view]?TITLES[S.view]+" – ":"")+"EasySupport – Đội Hỗ trợ & CSKH";}
 function go(v){if(S.view==="danhmuc"&&v!=="danhmuc"&&dmDirty())toast("Danh mục còn thay đổi chưa lưu. Quay lại Danh mục để bấm Lưu.");
-  if(v==="danhmuc"&&S.dm&&!dmDirty())S.dm=null;S.view=v;render();window.scrollTo(0,0);
+  if(v==="danhmuc"&&S.dm&&!dmDirty())S.dm=null;
+  if(v==="daotao"&&S.dt&&!S.dt.loading&&(!S.dt.at||Date.now()-S.dt.at>60000||(S.dt.data&&!S.dt.data.bp))){S.dt=null;S.dtEx=null;S.dtRep=null;}   // dữ liệu đào tạo cũ hơn 1 phút: tải lại
+  S.view=v;render();window.scrollTo(0,0);
   if(v==="danhmuc"&&S.mode==="remote")refreshRemote(true);}
 function render(){
   if(staffMode()&&!STAFF_VIEWS.includes(S.view))S.view="toi";
@@ -2439,7 +2441,7 @@ const DT_TT={nhap:["Nháp","warn"],da_duyet:["Đã duyệt","ok"],het_hieu_luc:[
 const DT_KHO={1:"Dễ",2:"Vừa",3:"Khó",4:"Rất khó"};
 const fmtBytes=n=>n==null?"":n<1024*1024?Math.max(1,Math.round(n/1024))+" KB":(n/1048576).toFixed(1)+" MB";
 function dtLoad(bp){S.dt=S.dt||{};if(S.dt.loading)return;S.dt.loading=true;
-  sbRpc("dt_load",{p_bp:bp||S.dtBp||null}).then(d=>{S.dt={data:d};S.dtBp=d.bp;})
+  sbRpc("dt_load",{p_bp:bp||S.dtBp||null}).then(d=>{S.dt={data:d,at:Date.now()};S.dtBp=d.bp;})
     .catch(e=>{S.dt={err:/dt_load|function/.test(String(e.message||""))?"Chưa có mục Đào tạo trong cơ sở dữ liệu. Admin chạy file dao_tao.sql trong Supabase.":errMsg(e)};})
     .finally(()=>{if(S.dt)S.dt.loading=false;if(S.view==="daotao")render();});}
 const dtReload=()=>{S.dt=null;S.dtBpsDraft=null;dtLoad(S.dtBp);};
@@ -2519,8 +2521,8 @@ function dtWeekPanel(D,gd,K,P){
       ...(!P.canEdit?[[ok.filter(q=>D.ontap[q.id]&&D.ontap[q.id].cuoi_dung).length,"câu bạn đã làm đúng"]]:[])]
       .map(([n,l])=>h("div",{},h("strong",{},String(n)),h("span",{},l)))),
     P.canEdit&&!qs.length?h("p",{class:"small muted"},"Dùng Claude soạn câu hỏi từ tài liệu (bấm “📥 Nhập câu hỏi” để lấy câu lệnh mẫu), rồi nhập file Excel hoặc dán bảng vào đây. Câu hỏi nhập vào ở trạng thái Chờ duyệt."):null));
-  box.append(h("div",{class:"panel dt-exam"},h("div",{class:"panel-head"},h("h3",{},"📝 Bài kiểm tra "+(gd==="thu_viec"?"tuần":"tháng")),h("span",{class:"chip"},"Có ở đợt 2")),
-    h("p",{class:"small muted"},gd==="thu_viec"?"15–20 câu · 20 phút · đạt từ 70% · tối đa 2 lượt. Đề rút ngẫu nhiên: khoảng 70% kiến thức tuần này, còn lại từ các tuần trước.":"20–30 câu · 30 phút · đạt từ 75%. 60% kiến thức mới, 40% kiến thức nền nhắc lại.")));
+  box.append(h("div",{class:"panel dt-exam"},h("div",{class:"panel-head"},h("h3",{},"📝 Bài kiểm tra "+(gd==="thu_viec"?"tuần":"tháng")),h("button",{class:"ghost sm",type:"button",onclick:()=>{S.dtMain="kythi";S.dtExam=null;render();}},"Xem ở tab Kỳ thi ›")),
+    h("p",{class:"small muted"},gd==="thu_viec"?"15 câu · 20 phút · đạt từ 70% · tối đa 2 lượt (tuần 8: bài tổng hợp 40 câu, đạt 75%). Đề rút ngẫu nhiên: khoảng 70% kiến thức tuần này, còn lại từ các tuần trước.":"25 câu · 30 phút · đạt từ 75% · 1 lượt. 60% kiến thức mới trong tháng, 40% kiến thức nền nhắc lại.")));
   return box;}
 
 /* ---------- thêm / sửa tài liệu ---------- */
@@ -2642,7 +2644,7 @@ function dtReview(D,qs,all){
       list=list.filter(q=>!ids.includes(q.id));ids.forEach(i=>sel.delete(i));draw();}catch(e){toast(errMsg(e));}finally{S.busy=false;}};
   const draw=()=>{body.replaceChildren(!list.length?h("div",{class:"empty"},h("p",{class:"muted"},all?"Chưa có câu nào trong ngân hàng.":"Đã xử lý hết câu chờ duyệt. 🎉")):null,
     ...list.map((q,i)=>{const cb=h("input",{type:"checkbox",checked:sel.has(q.id),onchange:e=>{e.target.checked?sel.add(q.id):sel.delete(q.id);}});
-      return h("div",{class:"dt-q"+(q.bao_sai>0?" reported":"")},h("div",{class:"dq-top"},all?null:cb,h("strong",{},`${i+1}. `,q.loai==="tinh_huong"?h("span",{class:"tag"},"Tình huống"):null," ",q.noi_dung),
+      return h("div",{class:"dt-q"+(q.bao_sai>0?" reported":"")},h("div",{class:"dq-top"},cb,h("strong",{},`${i+1}. `,q.loai==="tinh_huong"?h("span",{class:"tag"},"Tình huống"):null," ",q.noi_dung),
           h("span",{class:"small muted"},DT_KHO[q.do_kho])),
         h("ol",{class:"dq-opts",type:"A"},q.lua_chon.map((o,k)=>h("li",{class:k===q.dap_an?"right":""},o,k===q.dap_an?" ✓":""))),
         q.giai_thich?h("p",{class:"small"},"💡 ",q.giai_thich):null,
@@ -2655,7 +2657,11 @@ function dtReview(D,qs,all){
           h("button",{class:"ghost sm danger",type:"button",onclick:()=>{if(confirm("Xóa hẳn câu hỏi này?"))act("xoa",[q.id]);}},"Xóa")));}));};
   back.append(h("div",{class:"cv-modal",role:"dialog","aria-modal":"true","aria-label":"Duyệt câu hỏi",style:"max-width:860px"},
     h("div",{class:"cvm-head"},h("h3",{},all?"Ngân hàng câu hỏi đã duyệt":"Duyệt câu hỏi"),h("button",{class:"g-x",type:"button","aria-label":"Đóng",onclick:close},"×")),body,
-    all?null:h("div",{class:"cvm-foot"},h("button",{class:"ghost",type:"button",onclick:()=>{list.forEach(q=>sel.add(q.id));draw();}},"Chọn tất cả"),h("span",{class:"spacer"}),
+    all?h("div",{class:"cvm-foot"},h("button",{class:"ghost",type:"button",onclick:()=>{const allOn=list.length&&list.every(q=>sel.has(q.id));list.forEach(q=>allOn?sel.delete(q.id):sel.add(q.id));draw();}},"Chọn / bỏ chọn tất cả"),h("span",{class:"spacer"}),
+      h("button",{class:"ghost",type:"button",onclick:()=>act("cho_duyet",[...sel])},"Đưa về chờ duyệt"),h("button",{class:"ghost",type:"button",onclick:()=>act("loai",[...sel])},"Loại"),
+      h("button",{class:"btn danger-btn",type:"button",onclick:()=>{if(!sel.size){toast("Chọn câu hỏi trước.");return;}
+        if(!confirm(`Xóa hẳn ${sel.size} câu hỏi đã chọn?\n\nĐiểm các bài thi, ôn tập cũ vẫn giữ nguyên, nhưng khi xem lại bài sẽ không còn các câu này. Nếu chỉ muốn ngừng dùng, hãy chọn “Loại” hoặc “Đưa về chờ duyệt”.`))return;act("xoa",[...sel]);}},"🗑 Xóa các câu đã chọn")):
+    h("div",{class:"cvm-foot"},h("button",{class:"ghost",type:"button",onclick:()=>{list.forEach(q=>sel.add(q.id));draw();}},"Chọn tất cả"),h("span",{class:"spacer"}),
       h("button",{class:"ghost",type:"button",onclick:()=>act("loai",[...sel])},"Loại các câu đã chọn"),h("button",{class:"btn",type:"button",onclick:()=>act("da_duyet",[...sel])},"✓ Duyệt các câu đã chọn"))));
   document.body.append(back);draw();}
 function dtQEdit(q,done){
@@ -2796,8 +2802,12 @@ function viewDaoTao(){
   if(!S.dt||(!S.dt.data&&!S.dt.err)){dtLoad();out.append(h("p",{class:"muted"},"Đang tải dữ liệu đào tạo…"));return out;}
   if(S.dt.err){out.append(h("p",{class:"banner"},S.dt.err));return out;}
   const D=S.dt.data,staff=staffMode(),role=D.role;
-  if(staff&&!D.bp){out.append(h("div",{class:"panel empty"},h("div",{class:"big-emoji"},"🎓"),h("h2",{},"Chưa xác định được bộ phận đào tạo của bạn"),
-    h("p",{class:"muted"},"Nhờ Admin gắn phòng ban của bạn vào một bộ phận trong mục Đào tạo → Thiết lập.")));return out;}
+  if(staff&&!D.bp){const me=S.me||{};const n=me.ma_nv&&nvByMa(me.ma_nv);
+    const why=!me.ma_nv?"Tài khoản của bạn chưa được gắn Mã NV. Nhờ Quản lý phòng hoặc Admin gắn Mã NV trong mục Tài khoản."
+      :!n||!n.pb?`Mã NV ${me.ma_nv} chưa có phòng ban trong Danh mục nhân viên. Nhờ Admin cập nhật phòng ban cho bạn.`
+      :`Phòng của bạn (${pbName(n.pb)||n.pb}) chưa được gắn vào bộ phận đào tạo nào. Nhờ Admin vào Đào tạo → ⚙ Thiết lập, tích phòng này ở đúng bộ phận rồi bấm “Lưu bộ phận”.`;
+    out.append(h("div",{class:"panel empty"},h("div",{class:"big-emoji"},"🎓"),h("h2",{},"Chưa xác định được bộ phận đào tạo của bạn"),
+      h("p",{class:"muted"},why),h("button",{class:"btn",type:"button",style:"margin-top:12px",onclick:()=>{S.dt=null;S.dtEx=null;render();}},"🔄 Kiểm tra lại")));return out;}
   if(!staff)out.append(h("div",{class:"dt-bps"},(D.bophan||[]).map(b=>h("button",{type:"button",class:"dt-bp"+(b.id===D.bp?" on":""),style:`--bpc:${b.mau||"#3B82F6"}`,
     onclick:()=>{if(b.id!==D.bp){S.dtBp=b.id;S.dt=null;S.dtKy=null;S.dtBpsDraft=null;S.dtEx=null;S.dtExam=null;render();}}},h("strong",{},b.ten),h("span",{},b.mo_ta||"")))));
   const tabs=[["kythi","🏠 Kỳ thi"],["ketqua","⭐ Kết quả của tôi"],["ontap","🧪 Ôn tập"],["thuvien","📚 Thư viện"]];
