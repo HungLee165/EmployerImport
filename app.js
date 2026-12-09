@@ -3262,6 +3262,96 @@ function rejectedSection(){
 function pendingPanel(){const p=pendingPanelBase();if(p&&p.classList&&p.classList.contains("pend-panel")){const r=rejectedSection();if(r)p.append(r);}return p;}
 /* ---------- lời chào theo buổi ---------- */
 /* =====================================================================
+   📘 Word (.docx) trên màn học: "Dễ đọc" (mặc định) hoặc "Bố cục gốc",
+   hiển thị trong vùng riêng (Shadow DOM) để định dạng của web không lọt vào
+   ===================================================================== */
+const MAMMOTH_CDN="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js";
+const DOCX_READ_CSS=`:host{all:initial;display:block}
+.page{box-sizing:border-box;max-width:840px;margin:0 auto 24px;background:#fff;color:#1F2A44;padding:56px 64px;
+  font:15px/1.7 "Be Vietnam Pro",Arial,"Segoe UI",sans-serif;text-align:left;word-wrap:break-word;
+  box-shadow:0 2px 12px rgba(0,0,0,.12);border-radius:6px}
+.page h1,.page h2,.page h3,.page h4,.page h5,.page h6{color:#0B3A86;line-height:1.35;margin:1.4em 0 .5em;font-weight:700}
+.page h1{font-size:26px}
+.page h1.doc-title,.page p.doc-title-p{text-align:center;font-size:27px;color:#0B3A86;font-weight:700;margin:0 0 .9em;line-height:1.35}
+.page h2{font-size:21px;padding-bottom:6px;border-bottom:2px solid #5FD6A0}
+.page h3{font-size:18px}
+.page h4,.page h5,.page h6{font-size:16px}
+.page p{margin:0 0 .75em}
+.page p.pseudo-h{font-size:17.5px;color:#0B3A86;margin:1.3em 0 .45em;padding-left:10px;border-left:4px solid #5FD6A0;line-height:1.4}
+.page ul,.page ol{margin:0 0 .9em;padding-left:1.6em}
+.page li{margin:.25em 0}
+.page table{width:100%;border-collapse:collapse;margin:.6em 0 1.3em;font-size:14px}
+.page td,.page th{border:1px solid #C9D6EA;padding:8px 10px;vertical-align:top;text-align:left}
+.page tr:first-child td,.page th{background:#EEF4FC;font-weight:700;color:#0B3A86}
+.page tr:nth-child(even) td{background:#FAFCFF}
+.page tr:first-child td{background:#EEF4FC}
+.page td p,.page th p{margin:0 0 .3em}
+.page td p:last-child,.page th p:last-child{margin:0}
+.page img{max-width:100%;height:auto;display:block;margin:.6em auto}
+.page a{color:#1C86B8}
+@media (max-width:700px){.page{padding:28px 20px}}`;
+const DOCX_ORIG_CSS=`:host{all:initial;display:block}
+.orig{background:transparent;color:#000;text-align:left}
+.docx-wrapper{background:transparent!important;padding:0!important}
+.docx-wrapper>section.docx{margin:0 auto 18px!important;box-shadow:0 2px 12px rgba(0,0,0,.12)!important}`;
+
+// Dọn kết quả "Dễ đọc": chặn link nguy hiểm, làm nổi dòng in đậm đứng riêng thành tiêu đề phụ
+function docxTidy(page){
+  page.querySelectorAll("a").forEach(a=>{const href=a.getAttribute("href")||"";
+    if(!/^(https?:|mailto:|#)/i.test(href))a.removeAttribute("href");else if(!href.startsWith("#")){a.target="_blank";a.rel="noopener";}});
+  page.querySelectorAll("p").forEach(p=>{if(p.closest("td,th,li"))return;const t=p.textContent.trim();
+    const only=p.children.length===1&&/^(STRONG|B)$/.test(p.firstElementChild.tagName)&&p.firstElementChild.textContent.trim()===t;
+    if(only&&t&&t.length<=120)p.classList.add("pseudo-h");});
+  if(!page.querySelector("h1")){const f=page.firstElementChild;
+    if(f&&f.tagName==="P"&&f.classList.contains("pseudo-h")){f.classList.remove("pseudo-h");f.classList.add("doc-title-p");}}}
+
+{ // kiểu dáng thanh chọn chế độ xem (chèn 1 lần)
+  if(!document.getElementById("dr-docx-css")){const s=document.createElement("style");s.id="dr-docx-css";
+    s.textContent=`.dr-docbar{display:flex;gap:6px;justify-content:center;margin:0 0 14px}
+.dr-seg{border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:6px 14px;border-radius:999px;font:inherit;font-size:13.5px;cursor:pointer}
+.dr-seg.on{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.dr-docx-host{display:block}
+.dr-page.dr-docwrap{background:transparent;box-shadow:none;max-width:none}`;
+    document.head.append(s);}}
+
+{const base=dtRenderDoc;
+ dtRenderDoc=async function(main,d,staff,tok){
+  const name=(d.ten_file||"")+" "+(d.mime||"");
+  if(d.loai==="link"||!/\.docx\b|wordprocessingml/i.test(name))return base(main,d,staff,tok);
+  const u=await stSign(d.duong_dan,60);const r=await fetch(u);if(!r.ok)throw {message:`Không tải được tài liệu (mã ${r.status}).`};
+  const buf=await r.arrayBuffer();if(tok!==S.drTok)return;
+  let mode="doc";try{mode=localStorage.getItem("es:docx-mode")||"doc";}catch(e){}
+  const host=h("div",{class:"dr-docx-host"});const sr=host.attachShadow({mode:"open"});
+  const bar=h("div",{class:"dr-docbar"});
+  const wrap=h("div",{class:"dr-page dr-docwrap"},host,staff?wmOverlay():null);
+  const lockCss=staff?":host{-webkit-user-select:none;user-select:none}":"";
+  const paint=async()=>{
+    bar.replaceChildren(...[["doc","📖 Dễ đọc"],["orig","📄 Bố cục gốc"]].map(([k,l])=>h("button",{type:"button",class:"dr-seg"+(mode===k?" on":""),
+      onclick:()=>{if(mode!==k){mode=k;try{localStorage.setItem("es:docx-mode",k);}catch(e){}paint();}}},l)));
+    const wait=document.createElement("p");wait.style.cssText="font:14px Arial,sans-serif;color:#667;padding:24px;text-align:center";wait.textContent="Đang hiển thị tài liệu…";
+    sr.replaceChildren(wait);
+    try{
+      if(mode==="doc"){
+        const M=await loadScriptOnce(MAMMOTH_CDN,"mammoth");
+        const res=await M.convertToHtml({arrayBuffer:buf.slice(0)},{styleMap:[
+          "p[style-name='Title'] => h1.doc-title:fresh","p[style-name='title'] => h1.doc-title:fresh","p[style-name='Subtitle'] => h2:fresh",
+          "p[style-name='Heading 1'] => h1:fresh","p[style-name='heading 1'] => h1:fresh","p[style-name='Heading 2'] => h2:fresh","p[style-name='heading 2'] => h2:fresh",
+          "p[style-name='Heading 3'] => h3:fresh","p[style-name='heading 3'] => h3:fresh","p[style-name='Heading 4'] => h4:fresh","p[style-name='heading 4'] => h4:fresh"]});
+        if(tok!==S.drTok)return;
+        const st=document.createElement("style");st.textContent=DOCX_READ_CSS+lockCss;
+        const page=document.createElement("div");page.className="page";page.innerHTML=res.value||"<p>(Tài liệu trống)</p>";docxTidy(page);
+        sr.replaceChildren(st,page);
+      }else{
+        const lib=await loadDocxView();if(tok!==S.drTok)return;
+        const st=document.createElement("style");st.textContent=DOCX_ORIG_CSS+lockCss;
+        const sb=document.createElement("div");const inner=document.createElement("div");inner.className="orig";
+        sr.replaceChildren(st,sb,inner);
+        await lib.renderAsync(new Blob([buf]),inner,sb,{inWrapper:true,breakPages:true,ignoreLastRenderedPageBreak:true});
+      }
+    }catch(e){const err=document.createElement("p");err.style.cssText="font:14px Arial,sans-serif;color:#B91C1C;padding:24px;text-align:center";
+      err.textContent=(e&&e.message)||"Không hiển thị được tài liệu Word này. Thử chế độ còn lại, hoặc nhờ người soạn lưu thành PDF.";sr.replaceChildren(err);}};
+  main.replaceChildren(bar,wrap);await paint();};}
+/* =====================================================================
    📖 HỌC TÀI LIỆU NGAY TRÊN WEB
    ===================================================================== */
 function loadScriptOnce(src,glob){return new Promise((res,rej)=>{if(glob&&window[glob])return res(window[glob]);
