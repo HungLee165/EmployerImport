@@ -3262,6 +3262,63 @@ function rejectedSection(){
 function pendingPanel(){const p=pendingPanelBase();if(p&&p.classList&&p.classList.contains("pend-panel")){const r=rejectedSection();if(r)p.append(r);}return p;}
 /* ---------- lời chào theo buổi ---------- */
 /* =====================================================================
+   🚪 NHÂN VIÊN NGHỈ VIỆC: ô tích "Đã nghỉ", mục "Đã nghỉ việc", nút "Đi làm lại"
+   ===================================================================== */
+{ if(!document.getElementById("nvnghi-css")){const s=document.createElement("style");s.id="nvnghi-css";
+    s.textContent=`.nvp-nghi{display:inline-flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap}
+.nvp-nghi-box{margin-top:16px;padding-top:12px;border-top:1px dashed var(--line)}
+.nvp-nghi-box h4{margin:0 0 4px}`;document.head.append(s);}}
+function nvNghiViec(n){
+  const back=h("div",{class:"cv-modal-back",onclick:e=>{if(e.target===back)back.remove();}});
+  const d=h("input",{type:"date",value:todayISO()});
+  back.append(h("div",{class:"cv-modal",role:"dialog","aria-modal":"true","aria-label":"Nghỉ việc",style:"max-width:540px"},
+    h("div",{class:"cvm-head"},h("h3",{},`🚪 ${n.ten} đã nghỉ việc`),h("button",{class:"g-x",type:"button","aria-label":"Đóng",onclick:()=>back.remove()},"×")),
+    h("div",{class:"cvm-body"},h("label",{class:"field"},"Ngày nghỉ việc",d),
+      h("ul",{class:"small",style:"margin:8px 0 0 18px;line-height:1.7"},
+        h("li",{},"Tài khoản của người này sẽ bị khóa ngay."),
+        h("li",{},"Trong tháng nghỉ việc vẫn nhập được KPI tháng cuối; từ tháng sau không còn trong Nhập KPI, nhắc việc, thống kê nhân sự, Đào tạo."),
+        h("li",{},"Số liệu KPI và điểm đào tạo cũ vẫn giữ nguyên. Bấm “Đi làm lại” để hoàn tác."))),
+    h("div",{class:"cvm-foot"},h("span",{class:"spacer"}),h("button",{class:"ghost",type:"button",onclick:()=>back.remove()},"Hủy"),
+      h("button",{class:"btn",type:"button",onclick:async()=>{if(!d.value){toast("Chọn ngày nghỉ việc.");return;}
+        try{await sbRpc("kpi_ql_nghi_viec",{p_ma:n.ma,p_nghi:true,p_ngay:d.value});back.remove();toast(`Đã ghi nhận ${n.ten} nghỉ việc từ ${fmtD(d.value)}.`);nvPhongReload();}
+        catch(e){toast(errMsg(e));}}},"Xác nhận nghỉ việc"))));
+  document.body.append(back);}
+async function nvDiLamLai(n){
+  if(!confirm(`${n.ten} (${n.ma}) đi làm lại?\nNgười này sẽ hiện lại trong Nhập KPI, Đào tạo… và tài khoản (nếu có) được mở khóa.`))return;
+  try{await sbRpc("kpi_ql_nghi_viec",{p_ma:n.ma,p_nghi:false});toast(`${n.ten} đã trở lại danh sách nhân viên.`);nvPhongReload();}catch(e){toast(errMsg(e));}}
+
+// Thêm cột "Nghỉ việc" và mục "Đã nghỉ việc" vào khung Nhân viên phòng
+{const base=nvPhongPanel;nvPhongPanel=function(){const panel=base();
+  try{const R=S.nvPhong;if(!R||S.nvPhongErr||!panel||!panel.querySelector)return panel;
+    const NV=R.nhan_vien||[],me=String(myMa()||"").toUpperCase();
+    const tb=panel.querySelector("table.grid");const rows=tb?tb.querySelectorAll("tbody tr"):[];
+    if(tb&&NV.length&&rows.length===NV.length){const hr=tb.querySelector("thead tr");if(hr)hr.append(h("th",{},"Nghỉ việc"));
+      rows.forEach((tr,i)=>{const n=NV[i],boss=n.tk&&["quan_ly","admin"].includes(n.tk.vai_tro),isMe=String(n.ma).toUpperCase()===me;
+        tr.append(h("td",{},isMe||boss?h("span",{class:"small muted"},"—"):
+          h("label",{class:"nvp-nghi",title:"Tích khi nhân viên đã nghỉ việc"},h("input",{type:"checkbox",onchange:e=>{e.target.checked=false;nvNghiViec(n);}}),h("span",{class:"small"},"Đã nghỉ"))));});}
+    const NG=R.nghi_viec||[];
+    if(NG.length)panel.append(h("div",{class:"nvp-nghi-box"},h("h4",{},`🚪 Đã nghỉ việc (${NG.length})`),
+      h("p",{class:"small muted"},"Không còn trong Nhập KPI, nhắc việc, thống kê nhân sự và Đào tạo từ tháng sau ngày nghỉ. Số liệu KPI, điểm đào tạo cũ vẫn giữ nguyên."),
+      h("div",{class:"scroll"},h("table",{class:"grid"},h("tbody",{},NG.map(n=>h("tr",{},
+        h("td",{class:"l"},h("strong",{},n.ten),h("div",{class:"small muted"},`${n.ma}${n.cv?" · "+n.cv:""}`)),
+        h("td",{},h("span",{class:"chip"},`Nghỉ từ ${n.ngay_nghi_viec?fmtD(n.ngay_nghi_viec):"—"}`)),
+        h("td",{class:"l small"},n.tk?`${n.tk.email} · ${roleLabel(n.tk.vai_tro)}`:"Không có tài khoản"),
+        h("td",{},h("button",{class:"ghost sm",type:"button",onclick:()=>nvDiLamLai(n)},"↩ Đi làm lại")))))))));
+  }catch(e){}
+  return panel;};}
+
+// Báo cáo Đào tạo: bỏ người đã nghỉ việc khỏi bảng xét chính thức, tiến độ học, cảnh báo
+{const base=dtReportView;dtReportView=function(D){
+  try{if(!staffMode()&&S.dtRep&&S.dtRep.r&&Array.isArray(S.dtRep.r.nhan_vien)&&!S.dtRep.r._locNghi&&Array.isArray(S.nv)&&S.nv.length){
+    const act=new Set(S.nv.map(n=>String(n.ma).toUpperCase()));
+    S.dtRep.r.nhan_vien=S.dtRep.r.nhan_vien.filter(n=>act.has(String(n.ma).toUpperCase()));S.dtRep.r._locNghi=true;}}catch(e){}
+  return base(D);};}
+
+// Thông báo lỗi dễ hiểu
+{const base=errMsg;errMsg=function(e){const raw=String((e&&(e.message||e.msg||e.error_description))||e||"");
+  if(raw.includes("khong_tu_nghi_viec"))return "Bạn không thể tự đánh dấu nghỉ việc cho chính mình.";
+  return base(e);};}
+/* =====================================================================
    👥 QUẢN LÝ: NHÂN VIÊN VÀ TÀI KHOẢN PHÒNG MÌNH
    ===================================================================== */
 { if(!document.getElementById("nvp-css")){const s=document.createElement("style");s.id="nvp-css";
