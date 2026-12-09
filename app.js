@@ -3262,6 +3262,94 @@ function rejectedSection(){
 function pendingPanel(){const p=pendingPanelBase();if(p&&p.classList&&p.classList.contains("pend-panel")){const r=rejectedSection();if(r)p.append(r);}return p;}
 /* ---------- lời chào theo buổi ---------- */
 /* =====================================================================
+   📇 DANH MỤC NHÂN VIÊN: cột "Tài khoản", ô "Đã nghỉ việc", lọc theo tài khoản, mục "Đã nghỉ việc"
+   ===================================================================== */
+{ if(!document.getElementById("dmtk-css")){const s=document.createElement("style");s.id="dmtk-css";
+  s.textContent=`.es-tk{display:inline-block;padding:3px 8px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.es-tk.ok{background:var(--ok-bg);color:var(--ok)}.es-tk.bad{background:#FEE2E2;color:#B91C1C}
+.es-tk.warn{background:var(--warn-bg);color:#8A5A00}.es-tk.off{background:var(--surface-2);color:var(--muted)}
+.es-nghi{display:inline-flex;gap:4px;align-items:center;white-space:nowrap;font-size:12.5px;cursor:pointer}
+.es-nghi input:disabled+span{opacity:.45}
+tr.es-row-nghi td{opacity:.55}
+.es-dm-sum{display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center;margin-left:10px;vertical-align:middle}
+.es-dm-sum .es-tk{font-weight:600}
+.es-nghi-box{margin-top:14px}.es-nghi-box summary{cursor:pointer;font-weight:700;padding:6px 0}`;document.head.append(s);}}
+
+function dmTkLoad(force){if(S.dmTkL)return;if(!force&&S.dmTk&&Date.now()-S.dmTk.at<60000)return;S.dmTkL=true;
+  Promise.all([sbRpc("kpi_tk_trang_thai",{}),sbRpc("kpi_ds_nghi_viec",{}).catch(()=>[])])
+    .then(([m,ng])=>{S.dmTk={at:Date.now(),m:m||{},ng:ng||[]};})
+    .catch(e=>{S.dmTk={at:Date.now(),m:{},ng:[],err:String((e&&e.message)||"")};})
+    .finally(()=>{S.dmTkL=false;if(S.view==="danhmuc")setTimeout(dmEnhance,0);});}
+async function dmReloadAll(){S.dmTk=null;S.nvPhong=null;if(typeof dmDirty!=="function"||!dmDirty())S.dm=null;try{await loadRemote();}catch(e){}render();}
+function dmCanEdit(rec,ma){if(String(ma).toUpperCase()===String(myMa()||"").toUpperCase())return false;
+  if(isAdmin())return true;return !!(isMgr()&&rec&&rec.pb&&rec.pb===myPbId());}
+function dmNghiViec(n){
+  const back=h("div",{class:"cv-modal-back",onclick:e=>{if(e.target===back)back.remove();}});const d=h("input",{type:"date",value:todayISO()});
+  back.append(h("div",{class:"cv-modal",role:"dialog","aria-modal":"true","aria-label":"Nghỉ việc",style:"max-width:540px"},
+    h("div",{class:"cvm-head"},h("h3",{},`🚪 ${n.ten} đã nghỉ việc`),h("button",{class:"g-x",type:"button","aria-label":"Đóng",onclick:()=>back.remove()},"×")),
+    h("div",{class:"cvm-body"},h("label",{class:"field"},"Ngày nghỉ việc",d),
+      h("ul",{class:"small",style:"margin:8px 0 0 18px;line-height:1.7"},h("li",{},"Tài khoản của người này bị khóa ngay."),
+        h("li",{},"Người này rời khỏi danh sách nhân viên, Nhập KPI, nhắc việc, thống kê, Đào tạo (theo cài đặt: từ tháng sau hoặc ngay từ ngày nghỉ)."),
+        h("li",{},"Số liệu KPI, điểm đào tạo cũ giữ nguyên. Bấm “Đi làm lại” để hoàn tác."))),
+    h("div",{class:"cvm-foot"},h("span",{class:"spacer"}),h("button",{class:"ghost",type:"button",onclick:()=>back.remove()},"Hủy"),
+      h("button",{class:"btn",type:"button",onclick:async()=>{if(!d.value){toast("Chọn ngày nghỉ việc.");return;}
+        try{await sbRpc("kpi_ql_nghi_viec",{p_ma:n.ma,p_nghi:true,p_ngay:d.value});back.remove();toast(`Đã ghi nhận ${n.ten} nghỉ việc từ ${fmtD(d.value)}.`);dmReloadAll();}
+        catch(e){toast(errMsg(e));}}},"Xác nhận nghỉ việc"))));
+  document.body.append(back);}
+async function dmDiLamLai(n){if(!confirm(`${n.ten} (${n.ma}) đi làm lại?\nNgười này hiện lại trong danh sách nhân viên, Nhập KPI, Đào tạo… và tài khoản (nếu có) được mở khóa.`))return;
+  try{await sbRpc("kpi_ql_nghi_viec",{p_ma:n.ma,p_nghi:false});toast(`${n.ten} đã trở lại danh sách nhân viên.`);dmReloadAll();}catch(e){toast(errMsg(e));}}
+function dmFindTable(){const root=document.querySelector("main")||document.body;
+  const lab=[...root.querySelectorAll("h2,h3,h4,strong,b,span,div")].find(el=>el.children.length<=2&&/^Danh sách nhân viên/.test((el.textContent||"").trim()));
+  if(!lab)return null;const panel=lab.closest(".panel")||lab.parentElement;const table=panel&&panel.querySelector("table");return table?{lab,panel,table}:null;}
+function dmEnhance(){
+  if(S.view!=="danhmuc"||!S.authMode||!(isAdmin()||isMgr()))return;
+  if(!S.dmTk||Date.now()-S.dmTk.at>60000){dmTkLoad();if(!S.dmTk)return;}
+  const f=dmFindTable();if(!f)return;const {lab,panel,table}=f;const M=S.dmTk.m||{};const F=S.dmTkF||"all";
+  const hr=table.querySelector("thead tr");
+  if(hr&&!hr.querySelector(".es-th-tk"))hr.append(h("th",{class:"es-th-tk"},"Tài khoản"),h("th",{class:"es-th-nghi"},"Nghỉ việc"));
+  let co=0,chua=0,nghi=0;
+  [...table.querySelectorAll("tbody tr")].forEach(tr=>{const inp=tr.querySelector("input");const ma=String((inp&&inp.value)||"").trim();if(!ma)return;
+    const MA=ma.toUpperCase(),a=M[MA],rec=nvByMa(ma)||{},isN=rec.nghi_viec===true;
+    const st=isN?"nghi":!a?"chua":a.vai_tro==="khoa"?"khoa":a.vai_tro==="cho_duyet"?"cho":"co";
+    if(st==="co")co++;else if(st==="chua")chua++;if(isN)nghi++;
+    const boss=!!(a&&["quan_ly","admin"].includes(a.vai_tro)),can=dmCanEdit(rec,ma)&&!boss;
+    const sig=[MA,st,a?a.email:"",a&&a.dang_nhap||"",rec.ngay_nghi_viec||"",can?1:0].join("|");
+    let c1=tr.querySelector("td.es-td-tk"),c2=tr.querySelector("td.es-td-nghi");
+    if(!c1){c1=h("td",{class:"es-td-tk"});c2=h("td",{class:"es-td-nghi"});tr.append(c1,c2);}
+    if(c1.dataset.sig!==sig){c1.dataset.sig=sig;
+      const L={co:["✅ Có tài khoản","ok"],chua:["⚠ Chưa có","bad"],khoa:["🔒 Đã khóa","off"],cho:["⏳ Chờ duyệt","warn"],
+        nghi:[`🚪 Nghỉ từ ${rec.ngay_nghi_viec?fmtD(rec.ngay_nghi_viec):"—"}`,"off"]}[st];
+      c1.replaceChildren(h("span",{class:"es-tk "+L[1],title:a?`${a.email}${a.dang_nhap?" · đăng nhập gần nhất "+fmtDT(a.dang_nhap):" · chưa đăng nhập"}`:"Nhân viên chưa đăng ký tài khoản"},L[0]));
+      const cb=h("input",{type:"checkbox"});cb.checked=isN;cb.disabled=!can;
+      cb.addEventListener("change",()=>{cb.checked=isN;
+        if(typeof dmDirty==="function"&&dmDirty()){toast("Danh mục đang có thay đổi chưa lưu. Bấm Lưu (hoặc Hoàn tác) trước khi đánh dấu nghỉ việc.");return;}
+        const n={ma:rec.ma||ma,ten:rec.ten||ma};if(isN)dmDiLamLai(n);else dmNghiViec(n);});
+      c2.replaceChildren(h("label",{class:"es-nghi",title:can?"Tích khi nhân viên đã nghỉ việc":"Chỉ Admin hoặc Quản lý của phòng này đánh dấu được"},cb,h("span",{},"Đã nghỉ")));
+      tr.classList.toggle("es-row-nghi",isN);}
+    const show=F==="all"||F===st;const disp=show?"":"none";if(tr.style.display!==disp)tr.style.display=disp;});
+  let sum=panel.querySelector(".es-dm-sum");if(!sum){sum=h("span",{class:"es-dm-sum"});lab.after(sum);}
+  const sSig=`${co}|${chua}|${nghi}|${F}`;
+  if(sum.dataset.sig!==sSig){sum.dataset.sig=sSig;
+    const sel=h("select",{"aria-label":"Lọc theo tài khoản",onchange:e=>{S.dmTkF=e.target.value;dmEnhance();}},
+      [["all","Tất cả tài khoản"],["chua","⚠ Chưa có tài khoản"],["co","✅ Đã có tài khoản"],["khoa","🔒 Đã khóa"],["cho","⏳ Chờ duyệt"],["nghi","🚪 Đã nghỉ việc"]]
+        .map(([v,l])=>h("option",{value:v},l)));sel.value=F;
+    sum.replaceChildren(h("span",{class:"es-tk ok"},`✅ ${co} có tài khoản`),h("span",{class:"es-tk bad"},`⚠ ${chua} chưa có`),
+      nghi?h("span",{class:"es-tk off"},`🚪 ${nghi} nghỉ việc`):null,sel);}
+  const NG=(S.dmTk.ng||[]).filter(x=>!nvByMa(x.ma));const bSig=NG.map(x=>x.ma).join(",");let box=panel.querySelector(".es-nghi-box");
+  if(!NG.length){if(box)box.remove();}
+  else if(!box||box.dataset.sig!==bSig){if(box)box.remove();
+    box=h("details",{class:"es-nghi-box"},h("summary",{},`🚪 Đã nghỉ việc, đã ẩn khỏi danh sách (${NG.length})`),
+      h("div",{class:"scroll"},h("table",{class:"grid"},h("tbody",{},NG.map(x=>{const can=isAdmin()||(isMgr()&&x.pb===myPbId());
+        return h("tr",{},h("td",{class:"l"},h("strong",{},x.ten),h("div",{class:"small muted"},`${x.ma}${x.cv?" · "+x.cv:""}`)),
+          h("td",{},pbName(x.pb)||x.pb||""),h("td",{},`Nghỉ từ ${x.ngay?fmtD(x.ngay):"—"}`),
+          h("td",{},can?h("button",{class:"ghost sm",type:"button",onclick:()=>dmDiLamLai({ma:x.ma,ten:x.ten})},"↩ Đi làm lại"):null));})))));
+    box.dataset.sig=bSig;panel.append(box);}}
+// Gắn vào mỗi lần vẽ lại trang
+{const base=render;render=function(...a){const r=base.apply(this,a);try{if(S.view==="danhmuc")setTimeout(dmEnhance,0);}catch(e){}return r;};}
+{const base=errMsg;errMsg=function(e){const raw=String((e&&(e.message||e.msg||e.error_description))||e||"");
+  if(raw.includes("khong_tu_nghi_viec"))return "Bạn không thể tự đánh dấu nghỉ việc cho chính mình.";
+  if(raw.includes("nv_la_quan_ly"))return "Người này đang là Quản lý hoặc Admin. Nhờ Admin xử lý.";return base(e);};}
+/* =====================================================================
    🚪 NHÂN VIÊN NGHỈ VIỆC: ô tích "Đã nghỉ", mục "Đã nghỉ việc", nút "Đi làm lại"
    ===================================================================== */
 { if(!document.getElementById("nvnghi-css")){const s=document.createElement("style");s.id="nvnghi-css";
