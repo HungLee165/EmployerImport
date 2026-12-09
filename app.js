@@ -3262,6 +3262,97 @@ function rejectedSection(){
 function pendingPanel(){const p=pendingPanelBase();if(p&&p.classList&&p.classList.contains("pend-panel")){const r=rejectedSection();if(r)p.append(r);}return p;}
 /* ---------- lời chào theo buổi ---------- */
 /* =====================================================================
+   👥 QUẢN LÝ: NHÂN VIÊN VÀ TÀI KHOẢN PHÒNG MÌNH
+   ===================================================================== */
+{ if(!document.getElementById("nvp-css")){const s=document.createElement("style");s.id="nvp-css";
+    s.textContent=`.nvp-call{border-left:4px solid var(--warn);background:var(--warn-bg);border-radius:12px;padding:12px 14px;margin:6px 0 12px}
+.nvp-call .nvp-names{margin:6px 0 10px;line-height:1.7}
+.nvp-acts{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.nvp-sum{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}`;document.head.append(s);}}
+function nvPhongLoad(){if(S.nvPhongL)return;S.nvPhongL=true;
+  sbRpc("kpi_ds_tk_phong",{}).then(r=>{S.nvPhong=r;S.nvPhongErr=null;})
+    .catch(e=>{S.nvPhong=null;S.nvPhongErr=/kpi_ds_tk_phong|function/.test(String((e&&e.message)||""))?"Chưa có chức năng này. Admin chạy file SQL “Quản lý nhân viên phòng” trong Supabase.":errMsg(e);})
+    .finally(()=>{S.nvPhongL=false;if(S.view==="taikhoan")render();});}
+async function nvPhongReload(){S.nvPhong=null;S.nvPhongErr=null;S.pend=null;S.rej=null;try{await loadRemote();}catch(e){}render();}
+async function copyText(t,ok){try{await navigator.clipboard.writeText(t);toast(ok);}catch(e){prompt("Sao chép nội dung dưới đây:",t);}}
+function nvPhongMsg(list,pb){const p=pbName(pb)||"";return `Chào các bạn, phòng ${p} đang dùng web EasySupport để học tài liệu, ôn tập và làm bài kiểm tra đào tạo.
+Các bạn dưới đây chưa có tài khoản, vui lòng đăng ký tại ${location.origin} (bấm “Chưa có tài khoản? Đăng ký”, chọn phòng ${p} và nhập đúng Mã NV):
+${list.map(n=>`- ${n.ten} (${n.ma})`).join("\n")}
+Đăng ký xong nhắn mình để duyệt nhé. Cảm ơn các bạn!`;}
+function nvPhongDoiMa(R,tk,curMa){
+  const free=(R.nhan_vien||[]).filter(n=>!n.tk||n.tk.vai_tro==="khoa"||n.ma===curMa);
+  const back=h("div",{class:"cv-modal-back",onclick:e=>{if(e.target===back)back.remove();}});
+  const sel=h("select",{},h("option",{value:""},"(chọn nhân viên trong Danh mục)"),free.map(n=>h("option",{value:n.ma},`${n.ten} (${n.ma})${n.ma===curMa?" · đang gắn":""}`)));
+  if(curMa)sel.value=curMa;
+  back.append(h("div",{class:"cv-modal",role:"dialog","aria-modal":"true","aria-label":"Đổi Mã NV",style:"max-width:520px"},
+    h("div",{class:"cvm-head"},h("h3",{},"Đổi Mã NV gắn với tài khoản"),h("button",{class:"g-x",type:"button","aria-label":"Đóng",onclick:()=>back.remove()},"×")),
+    h("div",{class:"cvm-body"},h("p",{class:"small muted"},`Tài khoản: ${tk.email}`),h("label",{class:"field"},"Gắn với nhân viên",sel),
+      h("p",{class:"hint"},"Chỉ hiện nhân viên phòng bạn chưa có tài khoản. KPI, công việc, điểm đào tạo hiển thị theo Mã NV mới.")),
+    h("div",{class:"cvm-foot"},h("span",{class:"spacer"}),h("button",{class:"ghost",type:"button",onclick:()=>back.remove()},"Hủy"),
+      h("button",{class:"btn",type:"button",onclick:async()=>{if(!sel.value){toast("Chọn nhân viên.");return;}if(sel.value===curMa){back.remove();return;}
+        try{await sbRpc("kpi_ql_doi_ma",{p_user:tk.id,p_ma:sel.value});back.remove();toast("Đã đổi Mã NV.");nvPhongReload();}catch(e){toast(errMsg(e));}}},"Lưu"))));
+  document.body.append(back);}
+async function nvPhongKhoa(tk,ten){if(!confirm(`Khóa tài khoản ${tk.email}${ten?" ("+ten+")":""}?\nNgười này sẽ không đăng nhập được. Muốn mở lại cần nhờ Admin.`))return;
+  try{await sbRpc("kpi_ql_khoa_tk",{p_user:tk.id});toast("Đã khóa tài khoản.");nvPhongReload();}catch(e){toast(errMsg(e));}}
+async function nvPhongXoa(n){if(!confirm(`Xóa ${n.ten} (${n.ma}) khỏi Danh mục nhân viên?\n\n• Lịch sử KPI và điểm đào tạo cũ vẫn được giữ.\n• Tài khoản của người này (nếu có) sẽ bị khóa.\n• Muốn thêm lại, dùng chức năng thêm nhân viên như bình thường.`))return;
+  try{await sbRpc("kpi_ql_xoa_nv",{p_ma:n.ma});toast(`Đã xóa ${n.ten} khỏi Danh mục.`);nvPhongReload();}catch(e){toast(errMsg(e));}}
+function nvPhongPanel(){
+  if(!S.nvPhong&&!S.nvPhongErr){nvPhongLoad();return h("div",{class:"panel"},h("p",{class:"muted"},"Đang tải danh sách nhân viên phòng…"));}
+  if(S.nvPhongErr)return h("p",{class:"banner"},S.nvPhongErr);
+  const R=S.nvPhong,NV=R.nhan_vien||[],LE=R.tk_le||[],me=String(myMa()||"").toUpperCase();
+  const chua=NV.filter(n=>!n.tk),coTk=NV.filter(n=>n.tk&&n.tk.vai_tro!=="khoa");
+  const chip=tk=>!tk?h("span",{class:"chip bad"},"Chưa có tài khoản"):h("span",{class:"chip "+({nhan_vien:"ok",cho_duyet:"warn",quan_ly:"info",admin:"info"}[tk.vai_tro]||"")},roleLabel(tk.vai_tro));
+  const lastIn=tk=>tk&&tk.dang_nhap?fmtDT(tk.dang_nhap):tk?"Chưa đăng nhập":"—";
+  return h("div",{class:"panel"},
+    h("div",{class:"panel-head"},h("h3",{},`👥 Nhân viên phòng ${pbName(R.pb)||""}`),
+      h("button",{class:"ghost sm",type:"button",onclick:nvPhongReload},"🔄 Làm mới")),
+    h("div",{class:"nvp-sum"},h("span",{class:"chip info"},`${NV.length} nhân viên`),h("span",{class:"chip ok"},`${coTk.length} đã có tài khoản`),
+      h("span",{class:"chip "+(chua.length?"bad":"ok")},`${chua.length} chưa có tài khoản`)),
+    chua.length?h("div",{class:"nvp-call"},h("strong",{},`📣 ${chua.length} nhân viên chưa tạo tài khoản để học, ôn tập và thi:`),
+      h("div",{class:"nvp-names small"},chua.map(n=>`${n.ten} (${n.ma})`).join(" · ")),
+      h("div",{class:"row",style:"gap:8px"},
+        h("button",{class:"btn sm",type:"button",onclick:()=>copyText(nvPhongMsg(chua,R.pb),"Đã sao chép lời nhắn. Dán vào Zalo hoặc Teams để gửi.")},"📋 Sao chép lời nhắn kèm link đăng ký"),
+        h("button",{class:"ghost sm",type:"button",onclick:()=>copyText(location.origin,"Đã sao chép link đăng ký.")},"🔗 Sao chép link"))):
+      h("p",{class:"small muted"},"🎉 Cả phòng đã có tài khoản."),
+    !NV.length?h("p",{class:"muted"},"Phòng chưa có nhân viên trong Danh mục."):
+    h("div",{class:"scroll"},h("table",{class:"grid"},
+      h("thead",{},h("tr",{},["Nhân viên","Tài khoản","Trạng thái","Đăng nhập gần nhất",""].map((t,i)=>h("th",{class:i<2?"l":""},t)))),
+      h("tbody",{},NV.map(n=>{const tk=n.tk,isMe=String(n.ma).toUpperCase()===me,boss=tk&&["quan_ly","admin"].includes(tk.vai_tro);
+        return h("tr",{},
+          h("td",{class:"l"},h("strong",{},n.ten),isMe?h("span",{class:"small muted"}," (bạn)"):null,h("div",{class:"small muted"},`${n.ma}${n.cv?" · "+n.cv:""}`)),
+          h("td",{class:"l"},tk?tk.email:h("span",{class:"small muted"},"—")),
+          h("td",{},chip(tk)),h("td",{class:"small"},lastIn(tk)),
+          h("td",{},h("div",{class:"nvp-acts"},
+            tk&&tk.vai_tro==="nhan_vien"?h("button",{class:"ghost sm",type:"button",onclick:()=>nvPhongDoiMa(R,tk,n.ma)},"Đổi Mã NV"):null,
+            tk&&tk.vai_tro==="nhan_vien"?h("button",{class:"ghost sm",type:"button",onclick:()=>nvPhongKhoa(tk,n.ten)},"🔒 Khóa"):null,
+            !isMe&&!boss?h("button",{class:"ghost sm danger",type:"button",onclick:()=>nvPhongXoa(n)},"🗑 Xóa khỏi Danh mục"):null)));})))),
+    LE.length?h("div",{style:"margin-top:14px"},h("h4",{},"⚠ Tài khoản đăng ký vào phòng nhưng Mã NV không có trong Danh mục"),
+      h("p",{class:"small muted"},"Thường do khai nhầm Mã NV, hoặc nhân viên đã bị xóa khỏi Danh mục. Bấm “Đổi Mã NV” để gắn đúng người."),
+      h("div",{class:"scroll"},h("table",{class:"grid"},h("tbody",{},LE.map(t=>h("tr",{},
+        h("td",{class:"l"},h("strong",{},t.ho_ten||"(chưa ghi tên)"),h("div",{class:"small muted"},t.email)),
+        h("td",{},`Mã NV: ${t.ma_nv||"—"}`),h("td",{},chip(t)),h("td",{class:"small"},lastIn(t)),
+        h("td",{},h("div",{class:"nvp-acts"},t.vai_tro==="nhan_vien"?h("button",{class:"ghost sm",type:"button",onclick:()=>nvPhongDoiMa(R,t,null)},"Đổi Mã NV"):null,
+          t.vai_tro==="nhan_vien"?h("button",{class:"ghost sm",type:"button",onclick:()=>nvPhongKhoa(t,t.ho_ten)},"🔒 Khóa"):null)))))))):null);}
+
+// Gắn khung vào mục Tài khoản của Quản lý (ngay dưới khung duyệt người đăng ký)
+{const base=viewMyScope;viewMyScope=function(){const out=base();
+  try{if(myPbId()){const p=nvPhongPanel();const pend=out.querySelector(".pend-panel");if(pend)pend.after(p);else out.prepend(p);}}catch(e){}
+  return out;};}
+
+// Chuông của Quản lý: nhắc nhân viên chưa tạo tài khoản
+{const base=dtBell;dtBell=async function(add){await base(add);
+  try{if(!staffMode()&&isMgr()&&myPbId()){const r=await sbRpc("kpi_ds_tk_phong",{});const chua=(r.nhan_vien||[]).filter(n=>!n.tk);
+    if(chua.length)add("ht",`ql-chua-tk-${chua.length}`,"👤","warn",`${chua.length} nhân viên phòng bạn chưa tạo tài khoản`,
+      chua.slice(0,4).map(n=>n.ten).join(", ")+(chua.length>4?"…":"")+" · bấm để xem và sao chép lời nhắn đăng ký",()=>{S.nvPhong=null;go("taikhoan");});}}catch(e){}};}
+
+// Thông báo lỗi dễ hiểu cho các thao tác mới
+{const base=errMsg;errMsg=function(e){const raw=String((e&&(e.message||e.msg||e.error_description))||e||"");
+  const M={khong_tu_khoa:"Bạn không thể tự khóa tài khoản của mình.",chi_khoa_nhan_vien:"Chỉ khóa được tài khoản Nhân viên.",
+    chi_doi_ma_nhan_vien:"Chỉ đổi được Mã NV của tài khoản Nhân viên.",khong_tu_xoa:"Bạn không thể xóa chính mình khỏi Danh mục.",
+    nv_la_quan_ly:"Người này đang là Quản lý hoặc Admin. Nhờ Admin xử lý.",ma_nv_da_gan:"Mã NV này đã gắn với một tài khoản khác.",
+    ma_nv_khong_ton_tai:"Mã NV không có trong Danh mục nhân viên.",chua_chon_phong:"Bạn chưa chọn phòng ban phụ trách (mục Tài khoản)."};
+  for(const [k,v] of Object.entries(M))if(raw.includes(k))return v;return base(e);};}
+/* =====================================================================
    📘 Word (.docx) trên màn học: "Dễ đọc" (mặc định) hoặc "Bố cục gốc",
    hiển thị trong vùng riêng (Shadow DOM) để định dạng của web không lọt vào
    ===================================================================== */
