@@ -3261,6 +3261,24 @@ function rejectedSection(){
   return det;}
 function pendingPanel(){const p=pendingPanelBase();if(p&&p.classList&&p.classList.contains("pend-panel")){const r=rejectedSection();if(r)p.append(r);}return p;}
 /* ---------- lời chào theo buổi ---------- */
+/* ===== 🎟 Tài khoản trải nghiệm: khung chọn bộ phận trong Đào tạo ===== */
+(function(){try{
+  if(typeof render!=="function")return;
+  const fix=()=>{try{
+    if(S.view!=="daotao")return;const D=S.dt&&S.dt.data;if(!D||!D.khach)return;
+    const main=document.querySelector("main")||document.body;if(main.querySelector(".es-khach"))return;
+    const box=h("div",{class:"panel es-khach",style:"margin-bottom:12px"},
+      h("div",{class:"panel-head"},h("h3",{},"🎟 Tài khoản trải nghiệm"),h("span",{class:"small muted"},"Kết quả ôn tập không tính vào báo cáo")),
+      h("p",{class:"small muted",style:"margin:0 0 8px"},"Chọn bộ phận để xem tài liệu, ôn tập và thi thử. Thi thử: vào tab 🧪 Ôn tập, tự chọn chương, số câu và thời gian."),
+      h("div",{class:"row",style:"gap:8px;flex-wrap:wrap"},(D.bophan||[]).map(b=>h("button",{type:"button",class:b.id===D.bp?"btn":"ghost",
+        onclick:()=>{if(b.id===D.bp)return;S.dtBp=b.id;S.dt=null;S.dtEx=null;S.dtCd=null;render();}},b.ten))));
+    const t=[...main.querySelectorAll("h1,h2")].find(x=>/Đào tạo/.test(x.textContent));
+    const head=t?(t.closest("header")||t.parentElement):null;
+    if(head&&head.parentElement)head.parentElement.insertBefore(box,head.nextSibling);else main.prepend(box);
+  }catch(e){}};
+  const base=render;render=function(...a){const r=base.apply(this,a);setTimeout(fix,0);setTimeout(fix,500);return r;};
+  console.info("[EasySupport] Tài khoản trải nghiệm đã nạp");
+}catch(e){console.warn("[EasySupport] Tài khoản trải nghiệm lỗi:",e);}})();
 /* ===== Sắp xếp nhân viên theo thâm niên: mới vào làm trước, lâu năm sau ===== */
 function esSortTN(list){
   const iso=s=>{s=String(s||"").trim();const m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
