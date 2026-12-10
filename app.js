@@ -3261,6 +3261,39 @@ function rejectedSection(){
   return det;}
 function pendingPanel(){const p=pendingPanelBase();if(p&&p.classList&&p.classList.contains("pend-panel")){const r=rejectedSection();if(r)p.append(r);}return p;}
 /* ---------- lời chào theo buổi ---------- */
+
+/* ===== 📙 PowerPoint (.pptx) trên màn học, bản 2: dùng PPTX.js (MIT, chạy trên trình duyệt, không gửi file ra ngoài) ===== */
+(function(){try{
+  if(typeof dtRenderDoc!=="function")return;
+  const SRC=["https://unpkg.com/@meshesha/pptxjs/dist/pptxjs.umd.js","https://cdn.jsdelivr.net/npm/@meshesha/pptxjs/dist/pptxjs.umd.js"];
+  let p=null;
+  const load1=src=>new Promise((res,rej)=>{if(window.PPTXjs)return res(window.PPTXjs);
+    const s=document.createElement("script");s.src=src;
+    s.onload=()=>window.PPTXjs?res(window.PPTXjs):rej(new Error("thiếu PPTXjs"));
+    s.onerror=()=>{s.remove();rej(new Error("không tải được"));};document.head.append(s);});
+  const loadLib=()=>p||(p=load1(SRC[0]).catch(()=>load1(SRC[1])).catch(()=>{p=null;
+    throw {message:"Không tải được công cụ hiển thị PowerPoint. Kiểm tra mạng rồi bấm Thử lại."};}));
+  const base=dtRenderDoc;
+  dtRenderDoc=async function(main,d,staff,tok){
+    const name=(d.ten_file||"")+" "+(d.mime||"");
+    if(d.loai==="link"||!/\.pptx\b|presentationml/i.test(name))return base(main,d,staff,tok);
+    const u=await stSign(d.duong_dan,60);const r=await fetch(u);
+    if(!r.ok)throw {message:"Không tải được tài liệu (mã "+r.status+")."};
+    const buf=await r.arrayBuffer();if(tok!==S.drTok)return;
+    const P=await loadLib();if(tok!==S.drTok)return;
+    if(!P||typeof P.PptxViewer!=="function")throw {message:"Công cụ hiển thị PowerPoint chưa đúng phiên bản. Nhờ người soạn lưu tài liệu thành PDF."};
+    try{if(S.esPptx&&S.esPptx.destroy)S.esPptx.destroy();}catch(e){}
+    const id="es-pptx-"+Date.now();
+    const box=h("div",{id:id});
+    const goc=staff?null:h("div",{class:"small muted",style:"text-align:center;margin-top:10px"},"Hiển thị chưa đúng? ",
+      h("button",{class:"linkish",type:"button",onclick:async()=>{try{window.open(await stSign(d.duong_dan,300),"_blank");}catch(e){toast(errMsg(e));}}},"Tải file gốc về để xem"));
+    main.replaceChildren(h("div",{class:"dr-page",style:"width:100%;max-width:980px;background:transparent;box-shadow:none"},box,staff?wmOverlay():null),goc);
+    const v=new P.PptxViewer("#"+id,{mode:"list",scale:"fit",gap:16,keyboard:false});S.esPptx=v;
+    try{await v.load(buf);}
+    catch(e){throw {message:"Không hiển thị được file PowerPoint này"+((e&&e.code==="INVALID_FILE")?" (file không đúng định dạng .pptx)":"")+". Nhờ người soạn lưu thành PDF."};}
+  };
+  console.info("[EasySupport] Xem PowerPoint (bản 2, PPTX.js) đã nạp");
+}catch(e){console.warn("[EasySupport] Xem PowerPoint bản 2 lỗi:",e);}})();
 /* ===== 📙 PowerPoint (.pptx) xem trực tiếp trên màn học (thư viện pptx-preview, không gửi file ra ngoài) ===== */
 (function(){try{
   if(typeof dtRenderDoc!=="function")return;
