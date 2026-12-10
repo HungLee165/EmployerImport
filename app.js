@@ -3261,6 +3261,35 @@ function rejectedSection(){
   return det;}
 function pendingPanel(){const p=pendingPanelBase();if(p&&p.classList&&p.classList.contains("pend-panel")){const r=rejectedSection();if(r)p.append(r);}return p;}
 /* ---------- lời chào theo buổi ---------- */
+/* ===== 📙 PowerPoint (.pptx) xem trực tiếp trên màn học (thư viện pptx-preview, không gửi file ra ngoài) ===== */
+(function(){try{
+  if(typeof dtRenderDoc!=="function")return;
+  if(!document.getElementById("pptx-css")){const s=document.createElement("style");s.id="pptx-css";
+    s.textContent=".es-pptx{background:#fff;margin:0 auto}.es-pptx p{margin:0}.es-pptx td,.es-pptx th{text-align:left}.es-pptx-wrap{width:100%;max-width:980px}";
+    document.head.append(s);}
+  let lib=null;
+  const loadLib=()=>lib||(lib=import("https://cdn.jsdelivr.net/npm/pptx-preview@1/+esm").catch(()=>{lib=null;
+    throw {message:"Không tải được công cụ hiển thị PowerPoint. Kiểm tra mạng rồi bấm Thử lại."};}));
+  const base=dtRenderDoc;
+  dtRenderDoc=async function(main,d,staff,tok){
+    const name=(d.ten_file||"")+" "+(d.mime||"");
+    if(d.loai==="link"||!/\.pptx\b|presentationml/i.test(name))return base(main,d,staff,tok);
+    const u=await stSign(d.duong_dan,60);const r=await fetch(u);
+    if(!r.ok)throw {message:"Không tải được tài liệu (mã "+r.status+")."};
+    const buf=await r.arrayBuffer();if(tok!==S.drTok)return;
+    const mod=await loadLib();if(tok!==S.drTok)return;
+    const init=mod.init||(mod.default&&mod.default.init);
+    if(typeof init!=="function")throw {message:"Công cụ hiển thị PowerPoint chưa đúng phiên bản. Nhờ người soạn lưu tài liệu thành PDF."};
+    const W=Math.min(960,(main.clientWidth||960)-32);
+    const box=h("div",{class:"es-pptx"});
+    const goc=staff?null:h("div",{class:"small muted",style:"text-align:center;margin-top:10px"},"Hiển thị chưa đúng? ",
+      h("button",{class:"linkish",type:"button",onclick:async()=>{try{window.open(await stSign(d.duong_dan,300),"_blank");}catch(e){toast(errMsg(e));}}},"Tải file gốc về để xem"));
+    main.replaceChildren(h("div",{class:"dr-page es-pptx-wrap"},box,staff?wmOverlay():null),goc);
+    const pv=init(box,{width:W,height:Math.round(W*9/16),mode:"list"});
+    await pv.preview(buf);
+  };
+  console.info("[EasySupport] Xem PowerPoint trên web đã nạp");
+}catch(e){console.warn("[EasySupport] Xem PowerPoint lỗi:",e);}})();
 /* ===== 🎟 Tài khoản trải nghiệm: khung chọn bộ phận trong Đào tạo ===== */
 (function(){try{
   if(typeof render!=="function")return;
@@ -4352,7 +4381,7 @@ dtOpenDoc=function(d,D){dtReader(D||(S.dt&&S.dt.data),d);};
 // Thêm tài liệu: nhắc lưu PowerPoint, Excel thành PDF
 {const base=dtDocEditor;dtDocEditor=function(...a){base(...a);
   try{const m=[...document.querySelectorAll(".cv-modal")].pop();const fi=m&&m.querySelector('input[type=file]');
-    if(fi){const lab=fi.closest("label");if(lab)lab.after(h("p",{class:"hint dr-tip"},"💡 PDF, Word, ảnh, video học được ngay trên web. PowerPoint, Excel trình duyệt không hiển thị được: hãy lưu thành PDF (Tệp → Lưu thành → PDF) rồi tải lên."));
+    if(fi){const lab=fi.closest("label");if(lab)lab.after(h("p",{class:"hint dr-tip"},"💡 PDF, Word, PowerPoint (.pptx), ảnh, video học được ngay trên web. Excel và PowerPoint đời cũ (.ppt) phải tải về: nên lưu thành PDF trước khi tải lên. Slide nhiều hiệu ứng cũng nên lưu thành PDF cho đẹp."));
       fi.addEventListener("change",()=>{const f=fi.files[0];if(f&&/\.(pptx?|xlsx?)$/i.test(f.name))toast("PowerPoint, Excel: nhân viên sẽ phải tải về mới xem được. Nên lưu thành PDF rồi tải lên.");});}}catch(e){}};}
 function greetInfo(d){d=d||new Date();const m=d.getHours()*60+d.getMinutes(),wd=d.getDay(),dd=d.getDate(),mm=d.getMonth()+1;
   const p=m>=300&&m<660?"morning":m>=660&&m<810?"noon":m>=810&&m<1080?"afternoon":m>=1080&&m<1320?"evening":"night";
