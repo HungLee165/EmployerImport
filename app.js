@@ -3261,6 +3261,65 @@ function rejectedSection(){
   return det;}
 function pendingPanel(){const p=pendingPanelBase();if(p&&p.classList&&p.classList.contains("pend-panel")){const r=rejectedSection();if(r)p.append(r);}return p;}
 /* ---------- lời chào theo buổi ---------- */
+/* ===== Báo cáo Đào tạo: "Nhân viên chính thức: kết quả kỳ thi" theo tháng ===== */
+{ if(!document.getElementById("dtkq-css")){const s=document.createElement("style");s.id="dtkq-css";
+  s.textContent=".dt-kq .kq-th{font-weight:700;white-space:nowrap}.dt-kq td.hc{white-space:nowrap;min-width:84px}";document.head.append(s);}}
+function dtKqLoad(bp,m){const key=bp+"|"+m;if(S.dtKqL===key)return;S.dtKqL=key;
+  sbRpc("dt_kq_thang",{p_bp:bp,p_thang:m}).then(r=>{S.dtKq={key:key,r:r};}).catch(e=>{S.dtKq={key:key,err:errMsg(e)};})
+    .finally(()=>{if(S.dtKqL===key)S.dtKqL=null;if(S.view==="daotao")render();});}
+function dtKqCell(e,n,K){const MA=String(n.ma).toUpperCase();const r=(K.kq||{})[e.id+"|"+MA];
+  const target=e.doi_tuong==="tat_ca"||e.doi_tuong==="chinh_thuc"||(e.doi_tuong==="chon"&&(e.ds_nv||[]).some(x=>String(x).toUpperCase()===MA));
+  if(r&&r.best!=null)return {t:fmtDiem(r.best),c:r.best>=e.dat?"ok":"bad",v:r.best,lam:1,giao:1};
+  if(r&&r.cho_cham)return {t:"⏳ Chờ chấm",c:"mid",lam:1,giao:1};
+  if(r&&r.dang_lam)return {t:"Đang làm",c:"",lam:0,giao:1};
+  if(!target)return {t:"·",c:"",lam:0,giao:0};
+  if(e.ket_thuc)return {t:"✗ Không làm",c:"bad",lam:0,giao:1};
+  return {t:"Chưa làm",c:"",lam:0,giao:1};}
+function dtKqExcel(D,m,K){if(!window.XLSX){toast("Không tải được thư viện Excel.");return;}
+  const E=K.ky_thi||[],NV=K.nhan_vien||[];const bp=((D.bophan||[]).find(b=>b.id===D.bp)||{}).ten||D.bp;
+  const rows=[["KẾT QUẢ KỲ THI NHÂN VIÊN CHÍNH THỨC · "+bp+" · "+monthLabel(m)],[],["Mã NV","Họ tên"].concat(E.map(e=>e.ten),["TB tháng","Đã làm"])];
+  NV.forEach(n=>{const cs=E.map(e=>dtKqCell(e,n,K));const sc=cs.filter(c=>c.v!=null).map(c=>c.v);
+    rows.push([n.ma,n.ten].concat(cs.map(c=>c.v!=null?Math.round(c.v*10)/10:(c.t==="·"?"":c.t)),
+      [sc.length?Math.round(sc.reduce((a,b)=>a+b,0)/sc.length*10)/10:"",cs.reduce((a,c)=>a+c.lam,0)+"/"+cs.reduce((a,c)=>a+c.giao,0)]));});
+  const ws=XLSX.utils.aoa_to_sheet(rows);ws["!cols"]=[{wch:9},{wch:24}].concat(E.map(()=>({wch:18})),[{wch:9},{wch:8}]);
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Ket qua "+m);
+  saveFile("Ket_qua_ky_thi_"+String(bp).replace(/\s+/g,"_")+"_"+m+".xlsx",XLSX.write(wb,{bookType:"xlsx",type:"array"}),
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");}
+function dtKqPanel(D){
+  const m=S.dtKqM||(S.dtKqM=thisMonth());const key=D.bp+"|"+m;
+  if(!S.dtKq||S.dtKq.key!==key)dtKqLoad(D.bp,m);
+  const months=Array.from({length:13},(_,i)=>shiftMonth(thisMonth(),-i));
+  const sel=h("select",{"aria-label":"Chọn tháng",onchange:ev=>{S.dtKqM=ev.target.value;render();}},months.map(x=>h("option",{value:x},monthLabel(x))));sel.value=m;
+  const ready=!!(S.dtKq&&S.dtKq.key===key);const K=ready&&!S.dtKq.err?S.dtKq.r:null;
+  const head=h("div",{class:"panel-head"},h("h3",{},"👥 Nhân viên chính thức: kết quả kỳ thi theo tháng"),
+    h("div",{class:"row",style:"gap:8px"},sel,K&&(K.ky_thi||[]).length?h("button",{class:"ghost sm",type:"button",onclick:()=>dtKqExcel(D,m,K)},"⬇ Xuất Excel"):null));
+  if(!ready)return h("div",{class:"panel dt-kq"},head,h("p",{class:"muted"},"Đang tải…"));
+  if(S.dtKq.err)return h("div",{class:"panel dt-kq"},head,h("p",{class:"banner"},/dt_kq_thang|function/.test(S.dtKq.err)?"Chưa có báo cáo theo tháng. Admin chạy SQL “Kết quả kỳ thi theo tháng” trong Supabase.":S.dtKq.err));
+  const E=K.ky_thi||[],NV=K.nhan_vien||[];
+  if(!E.length)return h("div",{class:"panel dt-kq"},head,h("p",{class:"muted"},monthLabel(m)+" chưa có kỳ thi nào cho nhân viên chính thức."));
+  if(!NV.length)return h("div",{class:"panel dt-kq"},head,h("p",{class:"muted"},"Bộ phận chưa có nhân viên chính thức."));
+  const ngay=e=>e.han?fmtD(e.han):(e.loai==="thang"?monthLabel(e.thang):"");
+  const rows=NV.map(n=>{const cells=E.map(e=>dtKqCell(e,n,K));const sc=cells.filter(c=>c.v!=null).map(c=>c.v);
+    return {n:n,cells:cells,tb:sc.length?sc.reduce((a,b)=>a+b,0)/sc.length:null,lam:cells.reduce((a,c)=>a+c.lam,0),giao:cells.reduce((a,c)=>a+c.giao,0)};});
+  return h("div",{class:"panel dt-kq"},head,
+    h("p",{class:"small muted"},"Xanh: đạt · Đỏ: chưa đạt · ✗ Không làm: thuộc đối tượng nhưng không thi khi kỳ thi đã kết thúc · “·”: không phải đối tượng của kỳ thi."),
+    h("div",{class:"scroll"},h("table",{class:"grid dt-xet"},
+      h("thead",{},h("tr",{},h("th",{class:"l"},"Nhân viên"),
+        E.map(e=>h("th",{title:e.ten+(e.han?" · hạn "+fmtDT(e.han):"")},h("div",{class:"kq-th"},e.ten.length>24?e.ten.slice(0,23)+"…":e.ten),h("div",{class:"small muted"},ngay(e)))),
+        h("th",{},"TB tháng"),h("th",{},"Đã làm"))),
+      h("tbody",{},rows.map(r=>h("tr",{},
+        h("td",{class:"l"},h("strong",{},r.n.ten),h("div",{class:"small muted"},r.n.ma)),
+        r.cells.map(c=>h("td",{class:"hc "+c.c},c.t)),
+        h("td",{},r.tb!=null?h("strong",{},fmtDiem(r.tb)):"—"),
+        h("td",{class:r.giao&&r.lam<r.giao?"tb bad":""},r.giao?(r.lam+"/"+r.giao):"—")))))));}
+{const base=dtReportView;dtReportView=function(D){const out=base(D);
+  try{if(!S.dtRep||!S.dtRep.r)return out;const p=dtKqPanel(D);
+    const hs=[...out.querySelectorAll(".panel h3")];
+    const old=hs.find(x=>/Nhân viên chính thức: kết quả kỳ thi$/.test(x.textContent.trim()));
+    if(old){old.closest(".panel").replaceWith(p);return out;}
+    const sum=hs.find(x=>/Tổng hợp kỳ thi/.test(x.textContent));
+    if(sum)sum.closest(".panel").before(p);else out.append(p);}catch(e){}
+  return out;};}
 /* ===== Kỳ thi: bảng "Bài làm của nhân viên" có thêm cột "Số câu đúng" ===== */
 dtAttemptTable=function(list,k,editor){
   const stT={dang_lam:["Đang làm","warn"],cho_cham:["Chờ chấm","warn"],da_cham:["Đã chấm","ok"]};
