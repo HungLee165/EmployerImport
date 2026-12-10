@@ -3261,6 +3261,83 @@ function rejectedSection(){
   return det;}
 function pendingPanel(){const p=pendingPanelBase();if(p&&p.classList&&p.classList.contains("pend-panel")){const r=rejectedSection();if(r)p.append(r);}return p;}
 /* ---------- lời chào theo buổi ---------- */
+/* =====================================================================
+   ⭐ ĐÀO TẠO: CHUYÊN ĐỀ (chủ đề nâng cao tự đặt, dành cho nhân viên chính thức)
+   ===================================================================== */
+function dtCdGet(bp){if(!bp)return [];if(S.dtCd&&S.dtCd.bp===bp)return S.dtCd.l||[];
+  if(S.dtCdL!==bp){S.dtCdL=bp;sbRpc("dt_cd_list",{p_bp:bp}).then(l=>{S.dtCd={bp:bp,l:l||[]};}).catch(()=>{S.dtCd={bp:bp,l:[]};})
+    .finally(()=>{S.dtCdL=null;if(S.view==="daotao")render();});}
+  return [];}
+const dtCdAllowed=D=>{const tr=D.track||{};return !(staffMode()&&tr.thu_viec&&!D.role);};
+async function dtCdSaveList(D,list,msg){try{const r=await sbRpc("dt_cd_save",{p_bp:D.bp,p_ds:list});S.dtCd={bp:D.bp,l:r||list};toast(msg);render();return true;}
+  catch(e){toast(errMsg(e));return false;}}
+function dtCdEdit(D,t){
+  const back=h("div",{class:"cv-modal-back",onclick:e=>{if(e.target===back)back.remove();}});
+  const ten=h("input",{type:"text",value:t?t.ten:"",placeholder:"Ví dụ: Nâng cao hóa đơn điện tử"});
+  const mo=h("input",{type:"text",value:t?(t.mo_ta||""):"",placeholder:"Mô tả ngắn (không bắt buộc)"});
+  back.append(h("div",{class:"cv-modal",role:"dialog","aria-modal":"true","aria-label":"Chuyên đề",style:"max-width:540px"},
+    h("div",{class:"cvm-head"},h("h3",{},t?"✏️ Sửa chuyên đề":"⭐ Thêm chuyên đề"),h("button",{class:"g-x",type:"button","aria-label":"Đóng",onclick:()=>back.remove()},"×")),
+    h("div",{class:"cvm-body"},h("label",{class:"field"},"Tên chuyên đề",ten),h("label",{class:"field"},"Mô tả",mo),
+      h("p",{class:"hint"},"Chuyên đề dành cho nhân viên chính thức: nạp tài liệu, câu hỏi như các tuần; dùng để ôn tập và tạo kỳ thi nâng cao.")),
+    h("div",{class:"cvm-foot"},h("span",{class:"spacer"}),h("button",{class:"ghost",type:"button",onclick:()=>back.remove()},"Hủy"),
+      h("button",{class:"btn",type:"button",onclick:async()=>{const v=ten.value.trim();if(!v){toast("Nhập tên chuyên đề.");return;}
+        const L=(dtCdGet(D.bp)||[]).map(x=>Object.assign({},x));
+        if(t){const x=L.find(y=>y.id===t.id);if(x){x.ten=v;x.mo_ta=mo.value.trim();}}
+        else{const id="cd"+Date.now().toString(36);L.push({id:id,ten:v,mo_ta:mo.value.trim()});S.dtCdSel=id;}
+        if(await dtCdSaveList(D,L,t?"Đã lưu chuyên đề.":"Đã thêm chuyên đề."))back.remove();}},"Lưu"))));
+  document.body.append(back);setTimeout(()=>ten.focus(),30);}
+async function dtCdDel(D,t){
+  const co=D.tailieu.some(x=>x.giai_doan==="chuyen_de"&&x.ky===t.id)||D.cauhoi.some(q=>q.giai_doan==="chuyen_de"&&q.ky===t.id);
+  if(co){toast("Chuyên đề còn tài liệu hoặc câu hỏi. Hãy xóa hết nội dung trước khi xóa chuyên đề.");return;}
+  if(!confirm("Xóa chuyên đề “"+t.ten+"”?"))return;
+  await dtCdSaveList(D,(dtCdGet(D.bp)||[]).filter(x=>x.id!==t.id),"Đã xóa chuyên đề.");}
+function dtCdView(D){
+  const out=h("div",{class:"stack"});const role=D.role,canEdit=!!role,canApprove=role==="admin"||role==="truong",staff=staffMode();
+  const sg=seg([["thu_viec","Thử việc"],["chinh_thuc","Chính thức"]],"",v=>{S.dtTab=v;S.dtKy=null;render();},"Thư viện");
+  sg.append(h("button",{type:"button","aria-pressed":"true"},"⭐ Chuyên đề"));
+  out.append(h("div",{class:"row"},sg,h("span",{class:"chip info"},"Chủ đề nâng cao cho nhân viên chính thức")));
+  if(!S.dtCd||S.dtCd.bp!==D.bp){dtCdGet(D.bp);out.append(h("p",{class:"muted"},"Đang tải chuyên đề…"));return out;}
+  const L=S.dtCd.l||[];
+  if(!L.length){out.append(h("div",{class:"panel empty"},h("div",{class:"big-emoji"},"⭐"),h("h2",{},"Chưa có chuyên đề"),
+    h("p",{class:"muted"},canEdit?"Tạo chuyên đề riêng (ví dụ: Nâng cao hóa đơn điện tử, Xử lý lỗi khó), rồi nạp tài liệu và câu hỏi như các tuần.":"Bộ phận chưa có chuyên đề nào."),
+    canEdit?h("button",{class:"btn",type:"button",onclick:()=>dtCdEdit(D,null)},"＋ Thêm chuyên đề"):null));return out;}
+  if(!S.dtCdSel||!L.some(t=>t.id===S.dtCdSel))S.dtCdSel=L[0].id;
+  const cur=L.find(t=>t.id===S.dtCdSel);
+  const left=h("div",{class:"panel dt-weeks"},L.map(t=>{
+      const tl=D.tailieu.filter(x=>x.giai_doan==="chuyen_de"&&x.ky===t.id).length;
+      const cq=D.cauhoi.filter(q=>q.giai_doan==="chuyen_de"&&q.ky===t.id&&q.trang_thai==="da_duyet").length;
+      return h("button",{type:"button",class:"dt-week"+(t.id===S.dtCdSel?" on":""),onclick:()=>{S.dtCdSel=t.id;render();}},
+        h("span",{class:"dw-n"},"⭐"),h("span",{class:"dw-t"},t.ten),h("span",{class:"dw-c"},tl+" tl · "+cq+" câu"));}),
+    canEdit?h("button",{class:"ghost",type:"button",style:"margin-top:8px",onclick:()=>dtCdEdit(D,null)},"＋ Thêm chuyên đề"):null);
+  const panel=dtWeekPanel(D,"chuyen_de",{ky:cur.id,ten:cur.ten,mo_ta:cur.mo_ta||""},{canEdit:canEdit,canApprove:canApprove,staff:staff});
+  try{const ex=panel.querySelector(".dt-exam");if(ex)ex.remove();
+    if(canEdit){const tt=panel.querySelector(".dt-title");if(tt)tt.after(h("div",{class:"row",style:"gap:6px;margin:4px 0 8px"},
+      h("button",{class:"ghost sm",type:"button",onclick:()=>dtCdEdit(D,cur)},"✏️ Sửa chuyên đề"),
+      h("button",{class:"ghost sm danger",type:"button",onclick:()=>dtCdDel(D,cur)},"🗑 Xóa chuyên đề")));}}catch(e){}
+  out.append(h("div",{class:"dt-layout"},left,panel));return out;}
+// Thư viện: thêm tab "⭐ Chuyên đề"
+{const base=dtLibView;dtLibView=function(D){
+  if(!dtCdAllowed(D))return base(D);
+  if(S.dtTab==="chuyen_de")return dtCdView(D);
+  const out=base(D);
+  try{const sg=out.querySelector(".seg");if(sg&&!sg.querySelector(".dt-cd-tab"))
+    sg.append(h("button",{type:"button",class:"dt-cd-tab","aria-pressed":"false",onclick:()=>{S.dtTab="chuyen_de";render();}},"⭐ Chuyên đề"));}catch(e){}
+  return out;};}
+// Ôn tập và Tạo kỳ thi: thêm nhóm chương "⭐ Chuyên đề"
+{const base=dtChapters;dtChapters=function(D,forPractice){const gs=base(D,forPractice);
+  try{if(!dtCdAllowed(D))return gs;const L=dtCdGet(D.bp);if(!L.length)return gs;
+    const ok=D.cauhoi.filter(q=>q.trang_thai==="da_duyet"&&q.giai_doan==="chuyen_de");
+    const ch=L.map(t=>({gd:"chuyen_de",ky:t.id,ten:t.ten,
+      n:ok.filter(q=>q.ky===t.id&&(forPractice?q.loai!=="tu_luan":true)).length,tl:ok.filter(q=>q.ky===t.id&&q.loai==="tu_luan").length}));
+    return gs.concat([{id:"chuyen_de",ten:"Chuyên đề",ic:"⭐",ch:ch}]);}catch(e){return gs;}};}
+// Tên chương của chuyên đề (màn học, báo cáo, nội dung kỳ thi)
+{const base=dtChapterName;dtChapterName=function(D,gd,ky){
+  if(gd==="chuyen_de"){const t=dtCdGet(D&&D.bp).find(x=>x.id===ky);return "⭐ "+(t?t.ten:"Chuyên đề");}return base(D,gd,ky);};}
+{const base=errMsg;errMsg=function(e){const raw=String((e&&(e.message||e.msg||e.error_description))||e||"");
+  if(raw.includes("chuyen_de_con_noi_dung"))return "Chuyên đề còn tài liệu hoặc câu hỏi. Hãy xóa hết nội dung trước khi xóa chuyên đề.";
+  if(raw.includes("thieu_ten_chuyen_de"))return "Nhập tên chuyên đề.";
+  if(raw.includes("giai_doan_khong_hop_le"))return "Chưa bật chức năng Chuyên đề. Admin chạy SQL “Chuyên đề” trong Supabase.";
+  return base(e);};}
 /* ===== Báo cáo Đào tạo: "Nhân viên chính thức: kết quả kỳ thi" theo tháng ===== */
 { if(!document.getElementById("dtkq-css")){const s=document.createElement("style");s.id="dtkq-css";
   s.textContent=".dt-kq .kq-th{font-weight:700;white-space:nowrap}.dt-kq td.hc{white-space:nowrap;min-width:84px}";document.head.append(s);}}
