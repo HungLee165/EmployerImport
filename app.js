@@ -3261,6 +3261,15 @@ function rejectedSection(){
   return det;}
 function pendingPanel(){const p=pendingPanelBase();if(p&&p.classList&&p.classList.contains("pend-panel")){const r=rejectedSection();if(r)p.append(r);}return p;}
 /* ---------- lời chào theo buổi ---------- */
+/* ===== Sắp xếp nhân viên theo thâm niên: mới vào làm trước, lâu năm sau ===== */
+function esSortTN(list){
+  const iso=s=>{s=String(s||"").trim();const m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    return m?(m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0")):s.slice(0,10);};
+  const ngay=n=>{const r=(typeof nvByMa==="function"&&nvByMa(n.ma))||{};return iso(r.nct||r.ntv||"");};
+  return [...(list||[])].sort((a,b)=>{const x=ngay(a),y=ngay(b);
+    if(x&&y&&x!==y)return y.localeCompare(x);
+    if(x&&!y)return -1;if(!x&&y)return 1;
+    return String(a.ten||"").localeCompare(String(b.ten||""),"vi");});}
 /* ===== Sắp xếp màn Báo cáo (bản 3): làm trực tiếp trên trang sau khi vẽ xong ===== */
 (function(){try{
   if(typeof render!=="function")return;
@@ -3382,7 +3391,7 @@ function pendingPanel(){const p=pendingPanelBase();if(p&&p.classList&&p.classLis
       if(e.ket_thuc)return {t:"✗ Không làm",c:"bad",lam:0,giao:1};
       return {t:"Chưa làm",c:"",lam:0,giao:1};}
     function excel(D,m,K){if(!window.XLSX){toast("Không tải được thư viện Excel.");return;}
-      const E=K.ky_thi||[],NV=K.nhan_vien||[];const bp=((D.bophan||[]).find(b=>b.id===D.bp)||{}).ten||D.bp;
+      const E=K.ky_thi||[],NV=esSortTN(K.nhan_vien||[]);const bp=((D.bophan||[]).find(b=>b.id===D.bp)||{}).ten||D.bp;
       const rows=[["KẾT QUẢ KỲ THI NHÂN VIÊN CHÍNH THỨC · "+bp+" · "+monthLabel(m)],[],["Mã NV","Họ tên"].concat(E.map(e=>e.ten),["TB tháng","Đã làm"])];
       NV.forEach(n=>{const cs=E.map(e=>cell(e,n,K));const sc=cs.filter(c=>c.v!=null).map(c=>c.v);
         rows.push([n.ma,n.ten].concat(cs.map(c=>c.v!=null?Math.round(c.v*10)/10:(c.t==="·"?"":c.t)),
@@ -3401,7 +3410,7 @@ function pendingPanel(){const p=pendingPanelBase();if(p&&p.classList&&p.classLis
         h("div",{class:"row",style:"gap:8px"},sel,K&&(K.ky_thi||[]).length?h("button",{class:"ghost sm",type:"button",onclick:()=>excel(D,m,K)},"⬇ Xuất Excel"):null));
       if(!ready)return h("div",{class:"panel dt-kq"},head,h("p",{class:"muted"},"Đang tải…"));
       if(S.dtKq.err)return h("div",{class:"panel dt-kq"},head,h("p",{class:"banner"},/dt_kq_thang|function/.test(S.dtKq.err)?"Chưa có báo cáo theo tháng. Admin chạy SQL “Kết quả kỳ thi theo tháng” trong Supabase.":S.dtKq.err));
-      const E=K.ky_thi||[],NV=K.nhan_vien||[];
+      const E=K.ky_thi||[],NV=esSortTN(K.nhan_vien||[]);
       if(!E.length)return h("div",{class:"panel dt-kq"},head,h("p",{class:"muted"},monthLabel(m)+" chưa có kỳ thi nào cho nhân viên chính thức."));
       if(!NV.length)return h("div",{class:"panel dt-kq"},head,h("p",{class:"muted"},"Bộ phận chưa có nhân viên chính thức."));
       const ngay=e=>e.han?fmtD(e.han):(e.loai==="thang"?monthLabel(e.thang):"");
@@ -3701,7 +3710,7 @@ function dtKqCell(e,n,K){const MA=String(n.ma).toUpperCase();const r=(K.kq||{})[
   if(e.ket_thuc)return {t:"✗ Không làm",c:"bad",lam:0,giao:1};
   return {t:"Chưa làm",c:"",lam:0,giao:1};}
 function dtKqExcel(D,m,K){if(!window.XLSX){toast("Không tải được thư viện Excel.");return;}
-  const E=K.ky_thi||[],NV=K.nhan_vien||[];const bp=((D.bophan||[]).find(b=>b.id===D.bp)||{}).ten||D.bp;
+  const E=K.ky_thi||[],NV=esSortTN(K.nhan_vien||[]);const bp=((D.bophan||[]).find(b=>b.id===D.bp)||{}).ten||D.bp;
   const rows=[["KẾT QUẢ KỲ THI NHÂN VIÊN CHÍNH THỨC · "+bp+" · "+monthLabel(m)],[],["Mã NV","Họ tên"].concat(E.map(e=>e.ten),["TB tháng","Đã làm"])];
   NV.forEach(n=>{const cs=E.map(e=>dtKqCell(e,n,K));const sc=cs.filter(c=>c.v!=null).map(c=>c.v);
     rows.push([n.ma,n.ten].concat(cs.map(c=>c.v!=null?Math.round(c.v*10)/10:(c.t==="·"?"":c.t)),
@@ -3720,7 +3729,7 @@ function dtKqPanel(D){
     h("div",{class:"row",style:"gap:8px"},sel,K&&(K.ky_thi||[]).length?h("button",{class:"ghost sm",type:"button",onclick:()=>dtKqExcel(D,m,K)},"⬇ Xuất Excel"):null));
   if(!ready)return h("div",{class:"panel dt-kq"},head,h("p",{class:"muted"},"Đang tải…"));
   if(S.dtKq.err)return h("div",{class:"panel dt-kq"},head,h("p",{class:"banner"},/dt_kq_thang|function/.test(S.dtKq.err)?"Chưa có báo cáo theo tháng. Admin chạy SQL “Kết quả kỳ thi theo tháng” trong Supabase.":S.dtKq.err));
-  const E=K.ky_thi||[],NV=K.nhan_vien||[];
+  const E=K.ky_thi||[],NV=esSortTN(K.nhan_vien||[]);
   if(!E.length)return h("div",{class:"panel dt-kq"},head,h("p",{class:"muted"},monthLabel(m)+" chưa có kỳ thi nào cho nhân viên chính thức."));
   if(!NV.length)return h("div",{class:"panel dt-kq"},head,h("p",{class:"muted"},"Bộ phận chưa có nhân viên chính thức."));
   const ngay=e=>e.han?fmtD(e.han):(e.loai==="thang"?monthLabel(e.thang):"");
@@ -3787,7 +3796,7 @@ dtAttemptTable=function(list,k,editor){
     if(S.dtOt.err){out.append(h("p",{class:"banner"},/dt_ontap_bao_cao|function/.test(S.dtOt.err)?"Chưa có bảng ôn tập. Admin chạy SQL “Ôn tập của nhân viên” trong Supabase.":S.dtOt.err));return out;}
     let L=S.dtOt.l||[];
     if(!staffMode()&&Array.isArray(S.nv)&&S.nv.length){const act=new Set(S.nv.map(n=>String(n.ma).toUpperCase()));L=L.filter(n=>act.has(String(n.ma).toUpperCase()));}
-    L=[...L].sort((a,b)=>a.d30-b.d30||String(a.ten).localeCompare(String(b.ten),"vi"));
+    L=esSortTN(L);
     const co7=L.filter(n=>n.d7>0).length;
     const panel=h("div",{class:"panel"},
       h("div",{class:"panel-head"},h("h3",{},"🧪 Ôn tập của nhân viên"),h("span",{class:"small muted"},"Số lần tự ôn tập đã nộp bài (Ôn tập của tôi và Ôn nhanh tài liệu)")),
