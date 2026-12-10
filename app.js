@@ -3261,6 +3261,27 @@ function rejectedSection(){
   return det;}
 function pendingPanel(){const p=pendingPanelBase();if(p&&p.classList&&p.classList.contains("pend-panel")){const r=rejectedSection();if(r)p.append(r);}return p;}
 /* ---------- lời chào theo buổi ---------- */
+/* ===== Sắp xếp màn Báo cáo (bản 3): làm trực tiếp trên trang sau khi vẽ xong ===== */
+(function(){try{
+  if(typeof render!=="function")return;
+  const findPanel=re=>{const h3=[...document.querySelectorAll(".panel h3")].find(x=>re.test(x.textContent));return h3?h3.closest(".panel"):null;};
+  const fix=()=>{try{
+    if(S.view!=="daotao")return;
+    const kq=document.querySelector(".panel.dt-kq")||findPanel(/kết quả kỳ thi theo tháng/i);
+    const list=[kq,findPanel(/Ôn tập của nhân viên/),findPanel(/Tiến độ học tài liệu/)].filter(Boolean);
+    if(!list.length)return;
+    const anchor=findPanel(/Cảnh báo sớm/)||findPanel(/Xét chuyển chính thức/)||findPanel(/chủ đề/i)||findPanel(/Tổng hợp kỳ thi/);
+    if(!anchor||!anchor.parentElement||list.includes(anchor))return;
+    const want=list.concat([anchor]);let dung=true;
+    for(let i=0;i<want.length-1;i++){
+      if(want[i].parentElement!==anchor.parentElement||!(want[i].compareDocumentPosition(want[i+1])&Node.DOCUMENT_POSITION_FOLLOWING)){dung=false;break;}}
+    if(dung)return;                                   // đã đúng thứ tự thì thôi
+    list.forEach(p=>anchor.parentElement.insertBefore(p,anchor));
+  }catch(e){console.warn("[EasySupport] Sắp xếp Báo cáo (bản 3) lỗi:",e);}};
+  const base=render;
+  render=function(...a){const r=base.apply(this,a);setTimeout(fix,0);setTimeout(fix,400);return r;};
+  console.info("[EasySupport] Sắp xếp Báo cáo (bản 3) đã nạp");
+}catch(e){console.warn("[EasySupport] Sắp xếp Báo cáo (bản 3) không nạp được:",e);}})();
 /* ===== Sắp xếp màn Báo cáo (bản sửa): Kết quả kỳ thi → Ôn tập → Tiến độ học tài liệu lên đầu ===== */
 (function(){try{
   if(typeof dtReportView!=="function")return;
