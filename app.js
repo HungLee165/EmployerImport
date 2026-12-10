@@ -3261,6 +3261,38 @@ function rejectedSection(){
   return det;}
 function pendingPanel(){const p=pendingPanelBase();if(p&&p.classList&&p.classList.contains("pend-panel")){const r=rejectedSection();if(r)p.append(r);}return p;}
 /* ---------- lời chào theo buổi ---------- */
+/* ===== Kỳ thi: bảng "Bài làm của nhân viên" có thêm cột "Số câu đúng" ===== */
+dtAttemptTable=function(list,k,editor){
+  const stT={dang_lam:["Đang làm","warn"],cho_cham:["Chờ chấm","warn"],da_cham:["Đã chấm","ok"]};
+  const heads=[editor?"Nhân viên":null,"Lượt","Nộp lúc","Điểm",editor?"Số câu đúng":null,"%","Xếp loại",editor?"Rời tab":null,"Trạng thái",""].filter(x=>x!==null);
+  return h("div",{class:"scroll"},h("table",{class:"grid"},
+    h("thead",{},h("tr",{},heads.map((t,i)=>h("th",{class:i===0&&editor?"l":""},t)))),
+    h("tbody",{},list.map(b=>{
+      const p=b.trang_thai==="da_cham"?pctOf(b.tong_diem,b.diem_toi_da):null;const s=stT[b.trang_thai]||["",""];
+      const diem=b.trang_thai==="da_cham"?(fmtDiem(b.tong_diem)+"/"+fmtDiem(b.diem_toi_da)):b.trang_thai==="cho_cham"?(fmtDiem(b.diem_tn)+" + ?"):"—";
+      const dung=(b.so_tn!=null&&b.trang_thai!=="dang_lam")?(b.so_dung+"/"+b.so_tn+(b.so_tl?" (+"+b.so_tl+" TL)":"")):"—";
+      return h("tr",{},
+        editor?h("td",{class:"l"},h("strong",{},b.ten_nv||b.ma_nv||"—"),h("div",{class:"small muted"},b.ma_nv||"")):null,
+        h("td",{},String(b.lan)),h("td",{},b.nop_luc?fmtDT(b.nop_luc):"—"),h("td",{},diem),
+        editor?h("td",{class:(b.so_tn&&b.so_dung===b.so_tn)?"tb ok":""},dung):null,
+        h("td",{class:p!=null?(p>=k.diem_dat?"tb ok":"tb bad"):""},p!=null?fmtDiem(p)+"%":"—"),
+        h("td",{},p!=null?xlChip(p):"—"),
+        editor?h("td",{class:b.roi_tab>2?"tb bad":""},String(b.roi_tab||0)):null,
+        h("td",{},h("span",{class:"chip "+s[1]},s[0])),
+        h("td",{},b.trang_thai==="dang_lam"?null:h("button",{class:"ghost sm",type:"button",
+          onclick:()=>dtReviewAttempt(b.id,editor&&b.trang_thai==="cho_cham")},editor&&b.trang_thai==="cho_cham"?"✍️ Chấm":"Xem lại")));}))));};
+
+/* ===== Báo cáo: bảng "Ôn tập của nhân viên" có thêm cột "Trong đó tự xóa" ===== */
+{const base=dtReportView;dtReportView=function(D){const out=base(D);
+  try{const L=(S.dtOt&&S.dtOt.l)||[];if(!L.length)return out;
+    const h3=[...out.querySelectorAll(".panel h3")].find(x=>/Ôn tập của nhân viên/.test(x.textContent));if(!h3)return out;
+    const tb=h3.closest(".panel").querySelector("table");if(!tb)return out;
+    const hr=tb.querySelector("thead tr");if(!hr||/tự xóa/.test(hr.textContent))return out;
+    hr.append(h("th",{},"Trong đó tự xóa"));
+    const by=new Map(L.map(n=>[String(n.ma).toUpperCase(),n]));
+    tb.querySelectorAll("tbody tr").forEach(tr=>{const el=tr.querySelector("td .small");const n=by.get(String(el?el.textContent:"").trim().toUpperCase());
+      tr.append(h("td",{class:"hc "+(n&&n.xoa?"mid":"")},String(n?(n.xoa||0):0)));});}catch(e){}
+  return out;};}
 /* 🧪 Báo cáo Đào tạo: số lần ôn tập của nhân viên (chỉ số lần, không lộ nội dung bài) */
 {const base=dtReportView;dtReportView=function(D){const out=base(D);
   try{if(!S.dtRep||!S.dtRep.r)return out;
