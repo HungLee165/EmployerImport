@@ -3261,6 +3261,16 @@ function rejectedSection(){
   return det;}
 function pendingPanel(){const p=pendingPanelBase();if(p&&p.classList&&p.classList.contains("pend-panel")){const r=rejectedSection();if(r)p.append(r);}return p;}
 /* ---------- lời chào theo buổi ---------- */
+/* 📇 Danh mục nhân viên: mặc định sắp xếp "Thâm niên: lâu nhất trước" */
+function dmDefaultSort(){
+  if(S.view!=="danhmuc"||S.dmSortTouched)return;
+  const sel=[...document.querySelectorAll("select")].find(s=>[...s.options].some(o=>/lâu nhất trước/i.test(o.textContent)));
+  if(!sel)return;
+  if(!sel.dataset.esSort){sel.dataset.esSort="1";
+    sel.addEventListener("change",e=>{if(e.isTrusted)S.dmSortTouched=true;});}   // người dùng tự chọn thì thôi không tự đổi nữa
+  const opt=[...sel.options].find(o=>/lâu nhất trước/i.test(o.textContent));
+  if(opt&&sel.selectedIndex===0&&sel.value!==opt.value){sel.value=opt.value;sel.dispatchEvent(new Event("change",{bubbles:true}));}}
+{const base=render;render=function(...a){const r=base.apply(this,a);try{if(S.view==="danhmuc")setTimeout(dmDefaultSort,0);}catch(e){}return r;};}
 /* =====================================================================
    📇 DANH MỤC NHÂN VIÊN: cột "Tài khoản", ô "Đã nghỉ việc", lọc theo tài khoản, mục "Đã nghỉ việc"
    ===================================================================== */
