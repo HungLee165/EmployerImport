@@ -3383,7 +3383,7 @@ function esSortTN(list){
       sbRpc("dt_kq_thang",{p_bp:bp,p_thang:m}).then(r=>{S.dtKq={key:key,r:r};}).catch(e=>{S.dtKq={key:key,err:errMsg(e)};})
         .finally(()=>{if(S.dtKqL===key)S.dtKqL=null;if(S.view==="daotao")render();});}
     function cell(e,n,K){const MA=String(n.ma).toUpperCase();const r=(K.kq||{})[e.id+"|"+MA];
-      const target=e.doi_tuong==="tat_ca"||e.doi_tuong==="chinh_thuc"||(e.doi_tuong==="chon"&&(e.ds_nv||[]).some(x=>String(x).toUpperCase()===MA));
+      const tv=String(n.cv||"")==="Thử việc";const target=e.doi_tuong==="tat_ca"||(e.doi_tuong==="chinh_thuc"&&!tv)||(e.doi_tuong==="thu_viec"&&tv)||(e.doi_tuong==="chon"&&(e.ds_nv||[]).some(x=>String(x).toUpperCase()===MA));
       if(r&&r.best!=null)return {t:fmtDiem(r.best),c:r.best>=e.dat?"ok":"bad",v:r.best,lam:1,giao:1};
       if(r&&r.cho_cham)return {t:"⏳ Chờ chấm",c:"mid",lam:1,giao:1};
       if(r&&r.dang_lam)return {t:"Đang làm",c:"",lam:0,giao:1};
@@ -3423,7 +3423,7 @@ function esSortTN(list){
             E.map(e=>h("th",{title:e.ten+(e.han?" · hạn "+fmtDT(e.han):"")},h("div",{class:"kq-th"},e.ten.length>24?e.ten.slice(0,23)+"…":e.ten),h("div",{class:"small muted"},ngay(e)))),
             h("th",{},"TB tháng"),h("th",{},"Đã làm"))),
           h("tbody",{},rows.map(r=>h("tr",{},
-            h("td",{class:"l"},h("strong",{},r.n.ten),h("div",{class:"small muted"},r.n.ma)),
+            h("td",{class:"l"},h("strong",{},r.n.ten),h("div",{class:"small muted"},r.n.ma+(String(r.n.cv||"")==="Thử việc"?" · Thử việc":""))),
             r.cs.map(c=>h("td",{class:"hc "+c.c},c.t)),
             h("td",{},r.tb!=null?h("strong",{},fmtDiem(r.tb)):"—"),
             h("td",{class:r.giao&&r.lam<r.giao?"tb bad":""},r.giao?(r.lam+"/"+r.giao):"—")))))));}
@@ -3702,7 +3702,7 @@ function dtKqLoad(bp,m){const key=bp+"|"+m;if(S.dtKqL===key)return;S.dtKqL=key;
   sbRpc("dt_kq_thang",{p_bp:bp,p_thang:m}).then(r=>{S.dtKq={key:key,r:r};}).catch(e=>{S.dtKq={key:key,err:errMsg(e)};})
     .finally(()=>{if(S.dtKqL===key)S.dtKqL=null;if(S.view==="daotao")render();});}
 function dtKqCell(e,n,K){const MA=String(n.ma).toUpperCase();const r=(K.kq||{})[e.id+"|"+MA];
-  const target=e.doi_tuong==="tat_ca"||e.doi_tuong==="chinh_thuc"||(e.doi_tuong==="chon"&&(e.ds_nv||[]).some(x=>String(x).toUpperCase()===MA));
+  const tv=String(n.cv||"")==="Thử việc";const target=e.doi_tuong==="tat_ca"||(e.doi_tuong==="chinh_thuc"&&!tv)||(e.doi_tuong==="thu_viec"&&tv)||(e.doi_tuong==="chon"&&(e.ds_nv||[]).some(x=>String(x).toUpperCase()===MA));
   if(r&&r.best!=null)return {t:fmtDiem(r.best),c:r.best>=e.dat?"ok":"bad",v:r.best,lam:1,giao:1};
   if(r&&r.cho_cham)return {t:"⏳ Chờ chấm",c:"mid",lam:1,giao:1};
   if(r&&r.dang_lam)return {t:"Đang làm",c:"",lam:0,giao:1};
@@ -3742,7 +3742,7 @@ function dtKqPanel(D){
         E.map(e=>h("th",{title:e.ten+(e.han?" · hạn "+fmtDT(e.han):"")},h("div",{class:"kq-th"},e.ten.length>24?e.ten.slice(0,23)+"…":e.ten),h("div",{class:"small muted"},ngay(e)))),
         h("th",{},"TB tháng"),h("th",{},"Đã làm"))),
       h("tbody",{},rows.map(r=>h("tr",{},
-        h("td",{class:"l"},h("strong",{},r.n.ten),h("div",{class:"small muted"},r.n.ma)),
+        h("td",{class:"l"},h("strong",{},r.n.ten),h("div",{class:"small muted"},r.n.ma+(String(r.n.cv||"")==="Thử việc"?" · Thử việc":""))),
         r.cells.map(c=>h("td",{class:"hc "+c.c},c.t)),
         h("td",{},r.tb!=null?h("strong",{},fmtDiem(r.tb)):"—"),
         h("td",{class:r.giao&&r.lam<r.giao?"tb bad":""},r.giao?(r.lam+"/"+r.giao):"—")))))));}
