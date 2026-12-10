@@ -3261,6 +3261,55 @@ function rejectedSection(){
   return det;}
 function pendingPanel(){const p=pendingPanelBase();if(p&&p.classList&&p.classList.contains("pend-panel")){const r=rejectedSection();if(r)p.append(r);}return p;}
 /* ---------- lời chào theo buổi ---------- */
+/* =====================================================================
+   ✏️ DANH MỤC: ĐỔI MÃ NV AN TOÀN (đổi đồng loạt mọi dữ liệu)
+   ===================================================================== */
+{ if(!document.getElementById("doima-css")){const s=document.createElement("style");s.id="doima-css";
+  s.textContent=`.es-doima{margin-left:4px;padding:3px 7px!important;font-size:12px!important;vertical-align:middle}
+.es-ma-ro{background:var(--surface-2)!important;cursor:not-allowed}`;document.head.append(s);}}
+function dmDoiMa(rec){
+  if(typeof dmDirty==="function"&&dmDirty()){toast("Danh mục đang có thay đổi chưa lưu. Bấm Lưu (hoặc Hoàn tác) trước khi đổi Mã NV.");return;}
+  const back=h("div",{class:"cv-modal-back",onclick:e=>{if(e.target===back)back.remove();}});
+  const hint=h("p",{class:"small",style:"min-height:20px"});
+  const inp=h("input",{type:"text",value:"",placeholder:"Ví dụ: NS1234",style:"text-transform:uppercase",oninput:e=>{
+    const v=e.target.value.trim().toUpperCase();const ex=v&&nvByMa(v);
+    hint.textContent=!v?"":!/^[A-Z0-9][A-Z0-9_.-]{1,29}$/.test(v)?"⚠ Chỉ dùng chữ không dấu, số và - _ . (2–30 ký tự).":ex?`⚠ Mã ${v} đang thuộc về ${ex.ten}.`:"✓ Mã hợp lệ.";
+    hint.style.color=hint.textContent.startsWith("✓")?"var(--ok)":"var(--bad)";}});
+  const ok=h("button",{class:"btn",type:"button",onclick:async()=>{const v=inp.value.trim().toUpperCase();
+    if(!/^[A-Z0-9][A-Z0-9_.-]{1,29}$/.test(v)){toast("Mã NV mới không hợp lệ.");return;}
+    if(!confirm(`Đổi Mã NV của ${rec.ten}: ${rec.ma} → ${v}?\nThao tác đổi đồng loạt mọi dữ liệu của người này.`))return;
+    ok.disabled=true;ok.textContent="Đang đổi…";
+    try{const r=await sbRpc("kpi_doi_ma_nv",{p_cu:rec.ma,p_moi:v});const tong=Object.values(r.chi_tiet||{}).reduce((a,b)=>a+(+b||0),0);
+      back.remove();toast(`Đã đổi ${r.ma_cu} → ${r.ma_moi}, cập nhật ${tong} dòng dữ liệu.`);
+      S.dm=null;S.dmTk=null;S.nvPhong=null;try{await loadRemote();}catch(e){}render();}
+    catch(e){ok.disabled=false;ok.textContent="Đổi Mã NV";toast(errMsg(e));}}},"Đổi Mã NV");
+  back.append(h("div",{class:"cv-modal",role:"dialog","aria-modal":"true","aria-label":"Đổi Mã NV",style:"max-width:560px"},
+    h("div",{class:"cvm-head"},h("h3",{},`✏️ Đổi Mã NV: ${rec.ten}`),h("button",{class:"g-x",type:"button","aria-label":"Đóng",onclick:()=>back.remove()},"×")),
+    h("div",{class:"cvm-body"},h("p",{},`Mã hiện tại: `,h("strong",{},rec.ma),` · ${pbName(rec.pb)||""}`),
+      h("label",{class:"field"},"Mã NV mới",inp),hint,
+      h("ul",{class:"small",style:"margin:6px 0 0 18px;line-height:1.7"},
+        h("li",{},"Đổi đồng loạt: Danh mục, KPI các tháng (kể cả tháng đã chốt), lịch sử KPI, tài khoản, bài thi, điểm đào tạo, tiến độ học, xét chính thức."),
+        h("li",{},"Bị chặn nếu mã mới đã có người dùng. Mọi lần đổi đều được ghi nhật ký."))),
+    h("div",{class:"cvm-foot"},h("span",{class:"spacer"}),h("button",{class:"ghost",type:"button",onclick:()=>back.remove()},"Hủy"),ok)));
+  document.body.append(back);setTimeout(()=>inp.focus(),30);}
+function dmMaEnhance(){
+  if(S.view!=="danhmuc"||!S.authMode||!(isAdmin()||isMgr()))return;
+  const root=document.querySelector("main")||document.body;
+  const lab=[...root.querySelectorAll("h2,h3,h4,strong,b,span,div")].find(el=>el.children.length<=2&&/^Danh sách nhân viên/.test((el.textContent||"").trim()));
+  const table=lab&&(lab.closest(".panel")||lab.parentElement).querySelector("table");if(!table)return;
+  table.querySelectorAll("tbody tr").forEach(tr=>{const inp=tr.querySelector("input");if(!inp)return;
+    const rec=nvByMa(String(inp.value||"").trim());if(!rec)return;           // dòng mới chưa lưu: để gõ bình thường
+    if(!inp.dataset.esMa){inp.dataset.esMa="1";inp.readOnly=true;inp.classList.add("es-ma-ro");
+      inp.title="Đổi Mã NV bằng nút ✏️ để đổi đồng loạt mọi dữ liệu";}
+    const can=isAdmin()||(isMgr()&&rec.pb===myPbId());
+    if(can&&!inp.parentElement.querySelector(".es-doima"))
+      inp.after(h("button",{class:"ghost sm es-doima",type:"button",title:"Đổi Mã NV (đổi đồng loạt mọi dữ liệu)",onclick:()=>dmDoiMa(nvByMa(inp.value.trim())||rec)},"✏️"));});}
+{const base=render;render=function(...a){const r=base.apply(this,a);try{if(S.view==="danhmuc")setTimeout(dmMaEnhance,0);}catch(e){}return r;};}
+{const base=errMsg;errMsg=function(e){const raw=String((e&&(e.message||e.msg||e.error_description))||e||"");
+  const M={ma_nv_moi_khong_hop_le:"Mã NV mới không hợp lệ (chỉ chữ không dấu, số, - _ .).",ma_nv_moi_trung_cu:"Mã NV mới trùng mã hiện tại.",
+    ma_nv_moi_da_co:"Mã NV mới đã có trong Danh mục nhân viên.",ma_nv_moi_da_dung:"Mã NV mới đã có dữ liệu trong hệ thống (KPI, tài khoản hoặc đào tạo). Chọn mã khác.",
+    nv_la_quan_ly:"Người này đang là Quản lý hoặc Admin. Nhờ Admin đổi mã."};
+  for(const [k,v] of Object.entries(M))if(raw.includes(k))return v;return base(e);};}
 /* 📇 Danh mục nhân viên: mặc định sắp xếp "Thâm niên: lâu nhất trước" */
 function dmDefaultSort(){
   if(S.view!=="danhmuc"||S.dmSortTouched)return;
