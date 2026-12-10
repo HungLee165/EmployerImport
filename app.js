@@ -3270,7 +3270,7 @@ function pendingPanel(){const p=pendingPanelBase();if(p&&p.classList&&p.classLis
     const kq=document.querySelector(".panel.dt-kq")||findPanel(/kết quả kỳ thi theo tháng/i);
     const list=[kq,findPanel(/Ôn tập của nhân viên/),findPanel(/Tiến độ học tài liệu/)].filter(Boolean);
     if(!list.length)return;
-    const anchor=findPanel(/Cảnh báo sớm/)||findPanel(/Xét chuyển chính thức/)||findPanel(/chủ đề/i)||findPanel(/Tổng hợp kỳ thi/);
+    const xp=findPanel(/Xét chuyển chính thức/)||findPanel(/Cảnh báo sớm/);const sau=xp?[...xp.parentElement.children].slice([...xp.parentElement.children].indexOf(xp)+1).filter(c=>!list.includes(c)):[];const anchor=xp?(sau[0]||null):(findPanel(/chủ đề/i)||findPanel(/Tổng hợp kỳ thi/));
     if(!anchor||!anchor.parentElement||list.includes(anchor))return;
     const want=list.concat([anchor]);let dung=true;
     for(let i=0;i<want.length-1;i++){
