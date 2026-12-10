@@ -3578,7 +3578,7 @@ function dtCdView(D){
   return out;};}
 // Ôn tập và Tạo kỳ thi: thêm nhóm chương "⭐ Chuyên đề"
 {const base=dtChapters;dtChapters=function(D,forPractice){const gs=base(D,forPractice);
-  try{if(!dtCdAllowed(D))return gs;const L=dtCdGet(D.bp);if(!L.length)return gs;
+  try{if(!dtCdAllowed(D)||gs.some(g=>g.id==="chuyen_de"))return gs;const L=dtCdGet(D.bp);if(!L.length)return gs;
     const ok=D.cauhoi.filter(q=>q.trang_thai==="da_duyet"&&q.giai_doan==="chuyen_de");
     const ch=L.map(t=>({gd:"chuyen_de",ky:t.id,ten:t.ten,
       n:ok.filter(q=>q.ky===t.id&&(forPractice?q.loai!=="tu_luan":true)).length,tl:ok.filter(q=>q.ky===t.id&&q.loai==="tu_luan").length}));
@@ -3643,7 +3643,7 @@ function dtKqPanel(D){
         h("td",{},r.tb!=null?h("strong",{},fmtDiem(r.tb)):"—"),
         h("td",{class:r.giao&&r.lam<r.giao?"tb bad":""},r.giao?(r.lam+"/"+r.giao):"—")))))));}
 {const base=dtReportView;dtReportView=function(D){const out=base(D);
-  try{if(!S.dtRep||!S.dtRep.r)return out;const p=dtKqPanel(D);
+  try{if(!S.dtRep||!S.dtRep.r||out.querySelector(".dt-kq"))return out;const p=dtKqPanel(D);
     const hs=[...out.querySelectorAll(".panel h3")];
     const old=hs.find(x=>/Nhân viên chính thức: kết quả kỳ thi$/.test(x.textContent.trim()));
     if(old){old.closest(".panel").replaceWith(p);return out;}
