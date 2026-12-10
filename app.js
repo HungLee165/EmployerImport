@@ -3261,6 +3261,23 @@ function rejectedSection(){
   return det;}
 function pendingPanel(){const p=pendingPanelBase();if(p&&p.classList&&p.classList.contains("pend-panel")){const r=rejectedSection();if(r)p.append(r);}return p;}
 /* ---------- lời chào theo buổi ---------- */
+/* ===== Sắp xếp màn Báo cáo (bản sửa): Kết quả kỳ thi → Ôn tập → Tiến độ học tài liệu lên đầu ===== */
+(function(){try{
+  if(typeof dtReportView!=="function")return;
+  const base=dtReportView;
+  dtReportView=function(D){const out=base(D);
+    try{
+      const pick=re=>{const x=[...out.querySelectorAll(".panel h3")].find(e=>re.test(e.textContent));return x?x.closest(".panel"):null;};
+      const list=[out.querySelector(".dt-kq"),pick(/Ôn tập của nhân viên/),pick(/Tiến độ học tài liệu/)].filter(Boolean);
+      if(!list.length)return out;
+      const first=[...out.querySelectorAll(".panel")].find(c=>!list.includes(c)
+        &&!list.some(p=>p.contains(c)||c.contains(p))
+        &&!/Tổng quan/.test(((c.querySelector("h3")||{}).textContent)||""));
+      if(first&&first.parentElement)list.forEach(p=>first.parentElement.insertBefore(p,first));
+    }catch(e){}
+    return out;};
+  console.info("[EasySupport] Sắp xếp Báo cáo (bản sửa) đã nạp");
+}catch(e){console.warn("[EasySupport] Sắp xếp Báo cáo lỗi:",e);}})();
 /* =====================================================================
    🧩 GÓI 10/12 (bổ sung): Duyệt xét chính thức có chuyển Danh mục · Sắp xếp màn Báo cáo
    ===================================================================== */
