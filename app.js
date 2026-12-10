@@ -3261,6 +3261,34 @@ function rejectedSection(){
   return det;}
 function pendingPanel(){const p=pendingPanelBase();if(p&&p.classList&&p.classList.contains("pend-panel")){const r=rejectedSection();if(r)p.append(r);}return p;}
 /* ---------- lời chào theo buổi ---------- */
+/* 🧪 Báo cáo Đào tạo: số lần ôn tập của nhân viên (chỉ số lần, không lộ nội dung bài) */
+{const base=dtReportView;dtReportView=function(D){const out=base(D);
+  try{if(!S.dtRep||!S.dtRep.r)return out;
+    if(!S.dtOt||S.dtOt.key!==S.dtRep.key){if(!S.dtOtL){S.dtOtL=true;const key=S.dtRep.key;
+        sbRpc("dt_ontap_bao_cao",{p_bp:D.bp}).then(l=>{S.dtOt={key,l:l||[]};}).catch(e=>{S.dtOt={key,err:errMsg(e)};})
+          .finally(()=>{S.dtOtL=false;if(S.view==="daotao")render();});}
+      return out;}
+    if(S.dtOt.err){out.append(h("p",{class:"banner"},/dt_ontap_bao_cao|function/.test(S.dtOt.err)?"Chưa có bảng ôn tập. Admin chạy SQL “Ôn tập của nhân viên” trong Supabase.":S.dtOt.err));return out;}
+    let L=S.dtOt.l||[];
+    if(!staffMode()&&Array.isArray(S.nv)&&S.nv.length){const act=new Set(S.nv.map(n=>String(n.ma).toUpperCase()));L=L.filter(n=>act.has(String(n.ma).toUpperCase()));}
+    L=[...L].sort((a,b)=>a.d30-b.d30||String(a.ten).localeCompare(String(b.ten),"vi"));
+    const co7=L.filter(n=>n.d7>0).length;
+    const panel=h("div",{class:"panel"},
+      h("div",{class:"panel-head"},h("h3",{},"🧪 Ôn tập của nhân viên"),h("span",{class:"small muted"},"Số lần tự ôn tập đã nộp bài (Ôn tập của tôi và Ôn nhanh tài liệu)")),
+      L.length?h("div",{class:"row",style:"gap:8px;margin-bottom:8px"},h("span",{class:"chip "+(co7===L.length?"ok":"warn")},`${co7}/${L.length} người có ôn tập trong 7 ngày qua`)):null,
+      !L.length?h("p",{class:"muted"},"Bộ phận chưa có nhân viên."):
+      h("div",{class:"scroll"},h("table",{class:"grid"},
+        h("thead",{},h("tr",{},["Nhân viên","Giai đoạn","7 ngày","30 ngày","Tổng"].map((t,i)=>h("th",{class:i?"":"l"},t)))),
+        h("tbody",{},L.map(n=>h("tr",{},
+          h("td",{class:"l"},h("strong",{},n.ten),h("div",{class:"small muted"},n.ma)),
+          h("td",{},n.thu_viec?"Thử việc":"Chính thức"),
+          h("td",{class:"hc "+(n.d7?"ok":"")},String(n.d7)),
+          h("td",{class:"hc "+(n.d30>=4?"ok":n.d30>0?"mid":"bad")},String(n.d30)),
+          h("td",{},h("strong",{},String(n.tong)))))))));
+    const hs=[...out.querySelectorAll(".panel h3")];
+    const anchor=hs.find(x=>/Tiến độ học tài liệu/.test(x.textContent))||hs.find(x=>/Xét chuyển chính thức/.test(x.textContent));
+    const ap=anchor?anchor.closest(".panel"):null;if(ap)ap.after(panel);else out.append(panel);}catch(e){}
+  return out;};}
 /* =====================================================================
    ✏️ DANH MỤC: ĐỔI MÃ NV AN TOÀN (đổi đồng loạt mọi dữ liệu)
    ===================================================================== */
