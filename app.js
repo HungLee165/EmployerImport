@@ -3262,6 +3262,97 @@ function rejectedSection(){
 function pendingPanel(){const p=pendingPanelBase();if(p&&p.classList&&p.classList.contains("pend-panel")){const r=rejectedSection();if(r)p.append(r);}return p;}
 /* ---------- lời chào theo buổi ---------- */
 /* =====================================================================
+   👔 QUẢN LÝ: THÊM QUYỀN TRONG PHÒNG MÌNH (đợt 1)
+   ===================================================================== */
+const VT_TRUONG={vai_tro:"Vai trò",ma_nv:"Mã NV",pb_id:"Phòng phụ trách"};
+function qlTkLoad(){if(S.qlTkL)return;S.qlTkL=true;
+  sbRpc("kpi_ql_ds_tk",{}).then(r=>{S.qlTk=r;S.qlTkErr=null;}).catch(e=>{S.qlTk=null;S.qlTkErr=errMsg(e);})
+    .finally(()=>{S.qlTkL=false;if(S.view==="taikhoan")render();});}
+async function qlReload(){S.qlTk=null;S.qlTkErr=null;S.nvPhong=null;S.dmTk=null;S.pend=null;try{await loadRemote();}catch(e){}render();}
+async function qlMoKhoa(t){if(!confirm("Mở khóa tài khoản "+t.email+"? Người này đăng nhập lại được với vai trò Nhân viên."))return;
+  try{await sbRpc("kpi_ql_mo_khoa_tk",{p_user:t.id});toast("Đã mở khóa tài khoản.");qlReload();}catch(e){toast(errMsg(e));}}
+function qlTkPanel(){
+  if(!S.qlTk&&!S.qlTkErr){qlTkLoad();return h("div",{class:"panel"},h("p",{class:"muted"},"Đang tải tài khoản của phòng…"));}
+  if(S.qlTkErr)return h("p",{class:"banner"},/kpi_ql_ds_tk|function/.test(S.qlTkErr)?"Chưa có chức năng này. Admin chạy SQL “Mở thêm quyền cho Quản lý” trong Supabase.":S.qlTkErr);
+  const T=S.qlTk.tai_khoan||[],NK=S.qlTk.nhat_ky||[];
+  const val=(f,v)=>f==="vai_tro"?roleLabel(v):f==="pb_id"?(pbName(v)||v||"—"):(v||"—");
+  return h("div",{class:"panel"},
+    h("div",{class:"panel-head"},h("h3",{},"🗂 Tài khoản của phòng ("+T.length+")"),h("button",{class:"ghost sm",type:"button",onclick:qlReload},"🔄 Làm mới")),
+    h("div",{class:"scroll"},h("table",{class:"grid"},
+      h("thead",{},h("tr",{},["Tài khoản","Nhân viên","Vai trò","Đăng nhập gần nhất",""].map((x,i)=>h("th",{class:i<2?"l":""},x)))),
+      h("tbody",{},T.map(t=>h("tr",{},
+        h("td",{class:"l"},h("strong",{},t.ho_ten||"(chưa ghi tên)"),h("div",{class:"small muted"},t.email)),
+        h("td",{class:"l"},t.ma_nv?(t.ma_nv+(t.ten_nv?" · "+t.ten_nv:"")):h("span",{class:"small muted"},"Chưa gắn Mã NV"),t.nghi_viec?h("div",{class:"small muted"},"🚪 Đã nghỉ việc"):null),
+        h("td",{},h("span",{class:"chip "+({nhan_vien:"ok",cho_duyet:"warn",quan_ly:"info",admin:"info"}[t.vai_tro]||"")},roleLabel(t.vai_tro))),
+        h("td",{class:"small"},t.dang_nhap?fmtDT(t.dang_nhap):"Chưa đăng nhập"),
+        h("td",{},t.vai_tro==="khoa"&&t.ma_nv&&!t.nghi_viec?h("button",{class:"ghost sm",type:"button",onclick:()=>qlMoKhoa(t)},"🔓 Mở khóa"):null)))))),
+    h("details",{style:"margin-top:12px"},h("summary",{style:"cursor:pointer;font-weight:700"},"📜 Nhật ký đổi quyền của phòng ("+NK.length+")"),
+      !NK.length?h("p",{class:"small muted"},"Chưa có thay đổi nào."):
+      h("div",{class:"scroll",style:"max-height:360px;overflow:auto"},h("table",{class:"grid"},h("tbody",{},NK.map(l=>h("tr",{},
+        h("td",{class:"small"},fmtDT(l.luc)),h("td",{class:"l small"},l.email),h("td",{class:"small"},VT_TRUONG[l.truong]||l.truong),
+        h("td",{class:"small"},val(l.truong,l.cu)+" → "+val(l.truong,l.moi)),h("td",{class:"small muted"},l.boi?("bởi "+l.boi):"")))))))));}
+// Gắn vào mục Tài khoản của Quản lý
+{const base=viewMyScope;viewMyScope=function(){const out=base();try{if(myPbId())out.append(qlTkPanel());}catch(e){}return out;};}
+
+// Chuyển nhân viên sang phòng khác (nút trong khung "Nhân viên phòng")
+function qlChuyenPhong(n,R){
+  const back=h("div",{class:"cv-modal-back",onclick:e=>{if(e.target===back)back.remove();}});
+  const sel=h("select",{},h("option",{value:""},"(chọn phòng mới)"),(S.pb||[]).filter(p=>p.id!==R.pb).map(p=>h("option",{value:p.id},p.ten)));
+  back.append(h("div",{class:"cv-modal",role:"dialog","aria-modal":"true","aria-label":"Chuyển phòng",style:"max-width:520px"},
+    h("div",{class:"cvm-head"},h("h3",{},"↪ Chuyển "+n.ten+" sang phòng khác"),h("button",{class:"g-x",type:"button","aria-label":"Đóng",onclick:()=>back.remove()},"×")),
+    h("div",{class:"cvm-body"},h("p",{class:"small muted"},"Đang ở: "+(pbName(R.pb)||R.pb)),h("label",{class:"field"},"Chuyển sang phòng",sel),
+      h("p",{class:"hint"},"Tài khoản, lịch sử KPI, điểm đào tạo vẫn giữ nguyên. Từ nay người này do Quản lý phòng mới phụ trách; KPI các tháng đã nhập vẫn ghi phòng cũ.")),
+    h("div",{class:"cvm-foot"},h("span",{class:"spacer"}),h("button",{class:"ghost",type:"button",onclick:()=>back.remove()},"Hủy"),
+      h("button",{class:"btn",type:"button",onclick:async()=>{if(!sel.value){toast("Chọn phòng mới.");return;}
+        try{await sbRpc("kpi_ql_chuyen_phong",{p_ma:n.ma,p_pb_moi:sel.value});back.remove();toast("Đã chuyển "+n.ten+" sang "+pbName(sel.value)+".");qlReload();}
+        catch(e){toast(errMsg(e));}}},"Chuyển phòng"))));
+  document.body.append(back);}
+{const base=nvPhongPanel;nvPhongPanel=function(){const panel=base();
+  try{const R=S.nvPhong;if(!R||!panel||!panel.querySelector)return panel;const NV=R.nhan_vien||[],me=String(myMa()||"").toUpperCase();
+    const tb=panel.querySelector("table.grid");const rows=tb?tb.querySelectorAll("tbody tr"):[];
+    if(tb&&NV.length&&rows.length===NV.length)rows.forEach((tr,i)=>{const n=NV[i];const boss=n.tk&&["quan_ly","admin"].includes(n.tk.vai_tro);
+      if(boss||String(n.ma).toUpperCase()===me)return;const acts=tr.querySelector(".nvp-acts");
+      if(acts&&!acts.querySelector(".ql-cp"))acts.append(h("button",{class:"ghost sm ql-cp",type:"button",onclick:()=>qlChuyenPhong(n,R)},"↪ Chuyển phòng"));});}catch(e){}
+  return panel;};}
+
+// Đào tạo → Thiết lập: Trưởng bộ phận chọn người phụ trách
+function dtPtPanel(D){
+  if(!S.dtPt||S.dtPt.bp!==D.bp){if(!S.dtPtL){S.dtPtL=true;sbRpc("dt_pt_list",{p_bp:D.bp}).then(r=>{S.dtPt={bp:D.bp,r:r};}).catch(e=>{S.dtPt={bp:D.bp,err:errMsg(e)};})
+      .finally(()=>{S.dtPtL=false;if(S.view==="daotao")render();});}
+    return h("div",{class:"panel"},h("p",{class:"muted"},"Đang tải người phụ trách…"));}
+  if(S.dtPt.err)return h("p",{class:"banner"},S.dtPt.err);
+  const cur=S.dtPt.r.pt||[],cand=(S.dtPt.r.ung_vien||[]).filter(c=>!cur.some(x=>x.user_id===c.user_id));
+  const sel=h("select",{},h("option",{value:""},"(chọn người trong bộ phận)"),cand.map(c=>h("option",{value:c.user_id},c.ten+" ("+(c.ma||c.email)+")")));
+  const act=async(uid,on)=>{try{await sbRpc("dt_set_phutrach",{p_user:uid,p_bp:D.bp,p_on:on});S.dtPt=null;toast(on?"Đã thêm người phụ trách.":"Đã bỏ người phụ trách.");render();}catch(e){toast(errMsg(e));}};
+  return h("div",{class:"panel"},h("div",{class:"panel-head"},h("h3",{},"🧑‍🏫 Người phụ trách đào tạo"),h("span",{class:"small muted"},"Thêm, sửa tài liệu; nhập và duyệt câu hỏi; chấm bài")),
+    cur.length?h("div",{class:"row",style:"gap:8px;flex-wrap:wrap"},cur.map(c=>h("span",{class:"chip info"},c.ten," ",
+      h("button",{class:"linkish",type:"button","aria-label":"Bỏ "+c.ten,onclick:()=>{if(confirm("Bỏ "+c.ten+" khỏi người phụ trách đào tạo?"))act(c.user_id,false);}},"×")))):h("p",{class:"small muted"},"Chưa có ai."),
+    h("div",{class:"row",style:"margin-top:10px;gap:8px"},sel,h("button",{class:"ghost",type:"button",onclick:()=>{if(!sel.value){toast("Chọn người.");return;}act(sel.value,true);}},"＋ Thêm")));}
+{const base=dtSettings;dtSettings=function(D){const out=base(D);try{if(!isAdmin()&&D.role==="truong")out.append(dtPtPanel(D));}catch(e){}return out;};}
+
+// Báo cáo Đào tạo: Quản lý có nút "✅ Duyệt" xét chính thức cho nhân viên phòng mình
+function dtXetCalc(n){const wk=[];for(let t=1;t<=7;t++){const b=(n.bai||{})["T"+t];const passed=n.tuan!=null&&n.tuan>t;
+    wk.push({t:t,b:b,v:b&&b.best!=null?b.best:b&&b.cho_cham?null:passed?0:null});}
+  const T8=(n.bai||{}).T8;const cnt=wk.filter(x=>x.v!=null);const avg=cnt.length?cnt.reduce((a,x)=>a+x.v,0)/cnt.length:null;
+  const kem=n.xet&&n.xet.diem_kem!=null?+n.xet.diem_kem:null,th=T8&&T8.best!=null?T8.best:null;
+  return {n:n,wk:wk,T8:T8,avg:avg,kem:kem,th:th,xet:avg!=null&&th!=null&&kem!=null?0.4*avg+0.3*th+0.3*kem:null};}
+const dtDeXuat=x=>x==null?["Chưa đủ dữ liệu",""]:x>=75?["Đề xuất ký HĐ","ok"]:x>=65?["Gia hạn kèm","warn"]:["Không đạt","bad"];
+{const base=dtReportView;dtReportView=function(D){const out=base(D);
+  try{if(isAdmin()||!isMgr()||!S.dtRep||!S.dtRep.r)return out;const my=myPbId();if(!my)return out;
+    const h3=[...out.querySelectorAll(".panel h3")].find(x=>/Xét chuyển chính thức/.test(x.textContent));if(!h3)return out;
+    const NV=S.dtRep.r.nhan_vien||[];
+    h3.closest(".panel").querySelectorAll("tbody tr").forEach(tr=>{const sm=tr.querySelector("td .small");if(!sm)return;
+      const ma=sm.textContent.split("·")[0].trim().toUpperCase();const n=NV.find(x=>String(x.ma).toUpperCase()===ma);if(!n||n.pb!==my)return;
+      const cell=tr.querySelector("td:last-child");const box=(cell&&cell.querySelector(".row"))||cell;if(!box||box.querySelector(".ql-duyet"))return;
+      const r=dtXetCalc(n);box.append(h("button",{class:"ghost sm ql-duyet",type:"button",onclick:()=>dtDuyetEditor(r,dtDeXuat(r.xet))},"✅ Duyệt"));});}catch(e){}
+  return out;};}
+
+{const base=errMsg;errMsg=function(e){const raw=String((e&&(e.message||e.msg||e.error_description))||e||"");
+  const M={tai_khoan_khong_bi_khoa:"Tài khoản này không bị khóa.",nv_da_nghi_viec:"Nhân viên đã nghỉ việc. Dùng nút “Đi làm lại” trước khi mở khóa.",
+    phong_khong_ton_tai:"Phòng ban không tồn tại.",cung_phong:"Nhân viên đã ở phòng này.",khong_tu_chuyen:"Bạn không thể tự chuyển phòng cho chính mình.",
+    ngoai_bo_phan:"Chỉ chọn được người thuộc các phòng của bộ phận này.",chi_admin:"Bạn chỉ phê duyệt được nhân viên phòng mình."};
+  for(const k in M)if(raw.includes(k))return M[k];return base(e);};}
+/* =====================================================================
    ⭐ ĐÀO TẠO: CHUYÊN ĐỀ (chủ đề nâng cao tự đặt, dành cho nhân viên chính thức)
    ===================================================================== */
 function dtCdGet(bp){if(!bp)return [];if(S.dtCd&&S.dtCd.bp===bp)return S.dtCd.l||[];
