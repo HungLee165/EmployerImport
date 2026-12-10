@@ -3262,6 +3262,63 @@ function rejectedSection(){
 function pendingPanel(){const p=pendingPanelBase();if(p&&p.classList&&p.classList.contains("pend-panel")){const r=rejectedSection();if(r)p.append(r);}return p;}
 /* ---------- lời chào theo buổi ---------- */
 /* =====================================================================
+   🧩 GÓI 10/12 (bổ sung): Duyệt xét chính thức có chuyển Danh mục · Sắp xếp màn Báo cáo
+   ===================================================================== */
+(function(){
+  const ok=[],loi=[];
+  const part=(ten,fn)=>{try{fn();ok.push(ten);}catch(e){loi.push(ten+": "+((e&&e.message)||e));}};
+
+  /* 1. Màn phê duyệt xét chính thức: chọn Ký HĐ thì chuyển luôn sang Chính thức */
+  part("Duyệt xét chính thức",()=>{
+    if(typeof dtDuyetEditor!=="function")throw new Error("thiếu dtDuyetEditor");
+    dtDuyetEditor=function(r,dx){
+      const XL=[["ky_hd","Ký HĐ (chuyển chính thức)"],["gia_han","Gia hạn kèm"],["khong_dat","Không đạt"]];
+      const xet=r.n.xet||{};
+      const goiY=r.xet!=null?(r.xet>=75?"ky_hd":r.xet>=65?"gia_han":"khong_dat"):"";
+      const sel=h("select",{},h("option",{value:""},"(Chưa duyệt)"),XL.map(x=>h("option",{value:x[0]},x[1])));sel.value=xet.ket_luan||goiY;
+      const gc=h("textarea",{rows:"3",placeholder:"Ghi chú phê duyệt (không bắt buộc)"});gc.value=xet.ghi_chu_duyet||"";
+      const cb=h("input",{type:"checkbox"});cb.checked=true;
+      const ngay=h("input",{type:"date",value:todayISO()});
+      const ctBox=h("div",{style:"margin:6px 0 10px;padding:10px 12px;border-radius:12px;background:var(--ok-bg)"},
+        h("label",{style:"display:flex;gap:8px;align-items:center;font-weight:600;cursor:pointer"},cb,h("span",{},"Chuyển sang Chính thức trong Danh mục, từ ngày")),
+        h("div",{style:"margin-top:6px"},ngay),
+        h("p",{class:"hint",style:"margin-top:6px"},"Chức vụ đổi thành Chính thức, Ngày chính thức bằng ngày đã chọn. Nhân viên rời bảng xét thử việc và hết cảnh báo; từ tháng sau làm bài kiểm tra tháng."));
+      const sync=()=>{ctBox.style.display=sel.value==="ky_hd"?"":"none";};sel.addEventListener("change",sync);sync();
+      const back=h("div",{class:"cv-modal-back",onclick:e=>{if(e.target===back)back.remove();}});
+      const luu=h("button",{class:"btn",type:"button",onclick:async()=>{
+        const kl=sel.value||null;const nct=(kl==="ky_hd"&&cb.checked)?ngay.value:null;
+        if(kl==="ky_hd"&&cb.checked&&!ngay.value){toast("Chọn ngày chính thức.");return;}
+        luu.disabled=true;luu.textContent="Đang lưu…";
+        try{await sbRpc("dt_xet_duyet2",{p_ma:r.n.ma,p_ket_luan:kl,p_ghi_chu:gc.value.trim(),p_ngay_ct:nct});
+          back.remove();toast(nct?(r.n.ten+" đã chuyển sang Chính thức từ "+fmtD(nct)+"."):"Đã lưu phê duyệt.");
+          S.dtRep=null;S.dtKq=null;try{await loadRemote();}catch(e){}render();}
+        catch(e){luu.disabled=false;luu.textContent="Lưu phê duyệt";
+          toast(/dt_xet_duyet2|function/.test(String((e&&e.message)||""))?"Chưa có chức năng này. Admin chạy SQL “Duyệt xét chính thức” trong Supabase.":errMsg(e));}}},"Lưu phê duyệt");
+      back.append(h("div",{class:"cv-modal",role:"dialog","aria-modal":"true","aria-label":"Phê duyệt xét chính thức",style:"max-width:560px"},
+        h("div",{class:"cvm-head"},h("h3",{},"✅ Phê duyệt: "+r.n.ten),h("button",{class:"g-x",type:"button","aria-label":"Đóng",onclick:()=>back.remove()},"×")),
+        h("div",{class:"cvm-body"},
+          h("p",{class:"small muted"},r.n.ma+" · Điểm xét: "+(r.xet!=null?fmtDiem(r.xet):"chưa đủ dữ liệu")+" · Đề xuất: "+((dx&&dx[0])||"—")),
+          h("label",{class:"field"},"Kết luận",sel),ctBox,h("label",{class:"field"},"Ghi chú",gc)),
+        h("div",{class:"cvm-foot"},h("span",{class:"spacer"}),h("button",{class:"ghost",type:"button",onclick:()=>back.remove()},"Hủy"),luu)));
+      document.body.append(back);};
+  });
+
+  /* 2. Sắp xếp màn Báo cáo: Kết quả kỳ thi → Ôn tập → Tiến độ học tài liệu lên đầu */
+  part("Sắp xếp Báo cáo",()=>{
+    if(typeof dtReportView!=="function")throw new Error("thiếu dtReportView");
+    const base=dtReportView;
+    dtReportView=function(D){const out=base(D);
+      try{const pick=re=>{const x=[...out.querySelectorAll(".panel h3")].find(e=>re.test(e.textContent));return x?x.closest(".panel"):null;};
+        const list=[out.querySelector(".dt-kq"),pick(/Ôn tập của nhân viên/),pick(/Tiến độ học tài liệu/)].filter(Boolean);
+        if(!list.length)return out;
+        const first=[...out.children].find(c=>c.classList&&c.classList.contains("panel")&&!list.includes(c)&&!/Tổng quan/.test((c.querySelector("h3")||{}).textContent||""));
+        list.forEach(p=>{if(first)out.insertBefore(p,first);else out.append(p);});}catch(e){}
+      return out;};
+  });
+
+  console.info("[EasySupport] Gói 10/12 bổ sung đã nạp: "+ok.join(", ")+(loi.length?" | BỎ QUA DO LỖI: "+loi.join(" ; "):""));
+})();
+/* =====================================================================
    🧩 GÓI CẬP NHẬT 10/12: Kết quả kỳ thi theo tháng · Chuyên đề · Quyền Quản lý (đợt 1)
    Tự kiểm tra: phần nào lỗi thì bỏ qua, không làm trắng trang. Xem kết quả ở F12 → Console.
    ===================================================================== */
